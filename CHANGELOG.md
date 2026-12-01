@@ -5,6 +5,16 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+### Added
+
+- `MicronPage.rowDepths`: each node's section depth, as Python records `row_levels`
+  (MicronParser.py:155-157). A bare `<` or `>` line changes the depth without producing a
+  row, so a renderer couldn't tell the depth of a blank line, divider, table, or partial
+  after one from the nodes alone.
+- `MicronPage.foldSection(of:)`: the nodes a collapsible heading folds, as
+  `Browser.init_folds` computes them (Browser.py:1139-1146). An anchor marker counts as the
+  row it binds to. `scripts/micron-fold-vectors.py` prints the test vectors from NomadNet.
+
 ## [2.0.0]—NNDirectory removed, and Micron reads numbers and structure as NomadNet 1.5.1 does
 
 ### Source-breaking

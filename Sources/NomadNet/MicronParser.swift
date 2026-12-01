@@ -158,6 +158,14 @@ public struct MicronPage: Equatable {
   /// shallower.
   public let collapsibles: [Int: Bool]
 
+  /// The section depth of each node, one entry per node (Python `attrmaps.row_levels`,
+  /// MicronParser.py:155-157).
+  ///
+  /// An `.anchor` marker carries the depth of the row it binds to. A bare `<` or `>` line
+  /// changes the depth without producing a node, so a blank line, divider, table, or partial
+  /// after it reads its depth here, not from a neighbour.
+  public let rowDepths: [Int]
+
   /// Glyph shown before an open collapsible heading (`#!fold`, default `▾`).
   public let foldOpenGlyph: String
 
@@ -171,6 +179,7 @@ public struct MicronPage: Equatable {
     foregroundColor: MicronColor? = nil,
     backgroundColor: MicronColor? = nil,
     collapsibles: [Int: Bool] = [:],
+    rowDepths: [Int] = [],
     foldOpenGlyph: String = "▾",
     foldClosedGlyph: String = "▸"
   ) {
@@ -179,8 +188,32 @@ public struct MicronPage: Equatable {
     self.foregroundColor = foregroundColor
     self.backgroundColor = backgroundColor
     self.collapsibles = collapsibles
+    self.rowDepths = rowDepths
     self.foldOpenGlyph = foldOpenGlyph
     self.foldClosedGlyph = foldClosedGlyph
+  }
+
+  /// The nodes a collapsible heading folds, as `Browser.init_folds` computes them
+  /// (Browser.py:1139-1146).
+  ///
+  /// The section runs to the next row that is shallower than the heading, or that is a heading
+  /// at its depth or shallower. An `.anchor` marker counts as the row it binds to, so a marker
+  /// before the next heading stays out of the section.
+  ///
+  /// - Parameter heading: A key of `collapsibles`. `rowDepths` must have one entry per node.
+  /// - Returns: The range of `nodes` hidden while the heading is collapsed.
+  public func foldSection(of heading: Int) -> Range<Int> {
+    let depth = rowDepths[heading]
+    for index in (heading + 1)..<nodes.count {
+      var row = index
+      while row < nodes.count - 1, case .anchor = nodes[row] { row += 1 }
+      var isHeading = false
+      if case .heading = nodes[row] { isHeading = true }
+      if rowDepths[row] < depth || (isHeading && rowDepths[row] <= depth) {
+        return (heading + 1)..<index
+      }
+    }
+    return (heading + 1)..<nodes.count
   }
 }
 
@@ -228,6 +261,7 @@ public struct MicronParser {
     var nodes: [MicronNode] = []
     var anchors: [String: Int] = [:]
     var collapsibles: [Int: Bool] = [:]
+    var rowDepths: [Int] = []
 
     // markup_to_attrmaps strips control and zero-width characters, then splits on the "\n"
     // code point (MicronParser.py:107, :117), so a "\r\n" ending leaves "\r" on the line.
@@ -260,6 +294,7 @@ public struct MicronParser {
           if !entry.headingSlug { markerNames.append(entry.name) }
         }
         for name in markerNames { nodes.append(.anchor(name: name)) }
+        rowDepths += Array(repeating: state.depth, count: markerNames.count)
         let rowIndex = nodes.count
         for name in bindNames { anchors[name] = rowIndex }
         state.pendingAnchors = []
@@ -270,6 +305,7 @@ public struct MicronParser {
         state.collapsiblePending = nil
       }
       nodes.append(contentsOf: produced)
+      rowDepths += Array(repeating: state.depth, count: produced.count)
     }
 
     // A table still open at the end of the page is dropped: Python renders a table only when
@@ -283,6 +319,7 @@ public struct MicronParser {
       foregroundColor: pageFg,
       backgroundColor: pageBg,
       collapsibles: collapsibles,
+      rowDepths: rowDepths,
       foldOpenGlyph: state.foldGlyphs.open,
       foldClosedGlyph: state.foldGlyphs.closed
     )
