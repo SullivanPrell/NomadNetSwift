@@ -5,6 +5,8 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+## [2.1.0]—Micron row depths and fold sections
+
 ### Added
 
 - `MicronPage.rowDepths`: each node's section depth, as Python records `row_levels`
