@@ -1,4 +1,4 @@
-// swift-tools-version:5.9
+// swift-tools-version: 6.0
 import PackageDescription
 import Foundation
 
@@ -18,8 +18,8 @@ let reticulumDependency: Package.Dependency = useLocalDeps
 let package = Package(
     name: "NomadNetSwift",
     platforms: [
-        .iOS(.v16),
-        .macOS(.v13),
+        .iOS(.v18),
+        .macOS(.v15),
     ],
     products: [
         .library(name: "NomadNet", targets: ["NomadNet"]),
@@ -41,5 +41,7 @@ let package = Package(
                 .product(name: "ReticulumSwift", package: "ReticulumSwift"),
             ]
         ),
-    ]
+    ],
+    // Swift 6 mode waits for OPS-12 Phase 2.
+    swiftLanguageModes: [.v5]
 )

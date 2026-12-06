@@ -4,7 +4,7 @@ This project is a standard Swift Package. You can build and test it using the Sw
 
 ## Prerequisites
 
-- **Swift 5.9 or later**
+- **Swift 6.0 or later** (Xcode 16 or later)
 - **macOS** (for full platform support)
 
 ## Build commands
