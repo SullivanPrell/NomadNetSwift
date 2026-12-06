@@ -5,6 +5,12 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Behavior change: the platform floor is iOS 18 and macOS 15**, up from iOS 16 and macOS 13,
+  and the package needs Swift 6.0 tools (Xcode 16). Every target still builds in the Swift 5
+  language mode. ReticulumSwift moves to the same floor.
+
 ## [2.1.0]—Micron row depths and fold sections
 
 ### Added
