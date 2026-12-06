@@ -5,6 +5,8 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+## [2.2.0]—iOS 18 and macOS 15 floor
+
 ### Changed
 
 - **Behavior change: the platform floor is iOS 18 and macOS 15**, up from iOS 16 and macOS 13,
