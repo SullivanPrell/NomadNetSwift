@@ -7,6 +7,7 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ### Changed
 
+- **Building needs Swift 6.2 (Xcode 26).** `swift-tools-version` is 6.2.
 - Every target builds in the Swift 6 language mode, and the package needs ReticulumSwift 1.34.1.
 - `RRCHub.sendHook`, `RRCManager.onChangeCallback` and `RRCManager.onMessageCallback` are
   `@Sendable`: hubs call them from link threads. A Swift 6 caller that updates UI state from
