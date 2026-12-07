@@ -15,7 +15,7 @@ import Foundation
 /// Text processing utilities for NomadNet display, rendering, and name sanitization.
 ///
 /// Corresponds to `nomadnet/util.py`.
-public enum NomadNetUtil {
+public enum NomadNetUtil: Sendable {
 
   // MARK:–strip_modifiers
 

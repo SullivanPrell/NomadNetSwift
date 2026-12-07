@@ -5,6 +5,15 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+### Changed
+
+- Every target builds in the Swift 6 language mode, and the package needs ReticulumSwift 1.34.1.
+- `RRCHub.sendHook`, `RRCManager.onChangeCallback` and `RRCManager.onMessageCallback` are
+  `@Sendable`: hubs call them from link threads. A Swift 6 caller that updates UI state from
+  them hops to the main actor.
+- `RRCHub` and `RRCManager` are `Sendable`. The settings an app changes on them are read and
+  written under a lock. The Micron, CBOR and RRC value types are `Sendable`.
+
 ## [2.2.0]—iOS 18 and macOS 15 floor
 
 ### Changed

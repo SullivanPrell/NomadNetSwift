@@ -9,6 +9,7 @@
 //===----------------------------------------------------------------------===//
 
 import ReticulumSwift
+import Synchronization
 import XCTest
 
 @testable import NomadNet
@@ -52,7 +53,7 @@ private func makeHub(rooms: [String] = [], storagePath: URL? = nil) -> RRCHub {
 /// The link lifecycle: teardown fires `onClosed` synchronously, which takes the hub lock.
 final class RRCLinkLifecycleTests: XCTestCase {
 
-  private final class App: NomadNetworkAppProtocol {
+  private final class App: NomadNetworkAppProtocol, Sendable {
     let reticulum: Reticulum
     let identity = Identity()
     let storagePath: URL? = nil
@@ -97,12 +98,12 @@ final class RRCLinkLifecycleTests: XCTestCase {
   /// `RRC.py:449-454`: a failed identify tears the link down and sends no HELLO.
   func testFailedIdentifyTearsDownTheLink() throws {
     let (hub, link) = try hubWithPendingLink()
-    var sent = 0
-    hub.sendHook = { _ in sent += 1 }
+    let sent = Mutex(0)
+    hub.sendHook = { _ in sent.withLock { $0 += 1 } }
     hub.onEstablished()  // identify throws: the link is not active
     XCTAssertEqual(link.status, .closed)
     Thread.sleep(forTimeInterval: 0.2)
-    XCTAssertEqual(sent, 0)
+    XCTAssertEqual(sent.withLock { $0 }, 0)
   }
 
   /// `RRC.py:417`: the hub destination is built from `dest_name`, not a fixed `rrc.hub`.

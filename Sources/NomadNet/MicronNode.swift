@@ -22,7 +22,7 @@
 /// - `.rgb3(r,g,b)`—3-nibble hex (each component 0–F)
 /// - `.rgb6(...)`—6-digit hex (for example, "ff8800")
 /// - `.grey(percent)`—greyscale, "g" + 2-digit decimal percentage (0–99)
-public enum MicronColor: Equatable {
+public enum MicronColor: Equatable, Sendable {
   /// Terminal / inherited default color.
   case `default`
   /// Three-nibble RGB hex color (one hex digit per channel, 0–F).
@@ -36,7 +36,7 @@ public enum MicronColor: Equatable {
 // MARK: - Alignment
 
 /// Horizontal alignment of a line or element.
-public enum MicronAlignment: Equatable {
+public enum MicronAlignment: Equatable, Sendable {
   case left
   case center
   case right
@@ -47,7 +47,7 @@ public enum MicronAlignment: Equatable {
 /// The rendering style active at a point in the document.
 ///
 /// Mirrors the Python `state` dict keys that influence text appearance.
-public struct MicronStyle: Equatable {
+public struct MicronStyle: Equatable, Sendable {
   /// Whether the text is bold.
   public var bold: Bool
   /// Whether the text is underlined.
@@ -102,7 +102,7 @@ public struct MicronStyle: Equatable {
 // MARK: - Form field types
 
 /// The type of an interactive form field embedded in a Micron page.
-public enum MicronFieldType: Equatable {
+public enum MicronFieldType: Equatable, Sendable {
   /// Single-line or multi-line text input.
   case text
   /// Password-masked text input.
@@ -114,7 +114,7 @@ public enum MicronFieldType: Equatable {
 }
 
 /// An interactive form field embedded inside a line.
-public struct MicronField: Equatable {
+public struct MicronField: Equatable, Sendable {
   /// Kind of input this field renders.
   public var fieldType: MicronFieldType
   /// Name the field is submitted under.
@@ -157,7 +157,7 @@ public struct MicronField: Equatable {
 // MARK: - Link
 
 /// A navigable link embedded in a line.
-public struct MicronLink: Equatable {
+public struct MicronLink: Equatable, Sendable {
   /// Display text.
   ///
   /// If empty in markup the URL is used as label.
@@ -183,7 +183,7 @@ public struct MicronLink: Equatable {
 /// A partial (transclusion / embedded sub-page).
 ///
 /// In the Python implementation these are loaded asynchronously and rendered in place.
-public struct MicronPartial: Equatable {
+public struct MicronPartial: Equatable, Sendable {
   /// Target the partial is loaded from.
   public var url: String
   /// Seconds between reloads, or `nil` to load once.
@@ -202,7 +202,7 @@ public struct MicronPartial: Equatable {
 // MARK: - Inline span
 
 /// A span of text or interactive element within a line, carrying its own style.
-public enum MicronSpan: Equatable {
+public enum MicronSpan: Equatable, Sendable {
   /// Plain text with a style applied.
   case text(String, style: MicronStyle)
   /// A navigable link.
@@ -214,7 +214,7 @@ public enum MicronSpan: Equatable {
 // MARK: - Top-level nodes
 
 /// A top-level AST node emitted by `MicronParser`.
-public enum MicronNode: Equatable {
+public enum MicronNode: Equatable, Sendable {
   /// An empty line (renders as a blank row).
   case emptyLine
 
@@ -260,7 +260,7 @@ public enum MicronNode: Equatable {
 /// An image line, NomadNet 1.4.0 (`MicronParser.py` `parse_image`).
 ///
 /// The page names the image; fetching and drawing it is the renderer's job.
-public struct MicronImage: Equatable {
+public struct MicronImage: Equatable, Sendable {
   /// Alternative text, shown when the image can't load.
   public var altText: String
   /// Image location, resolved like a link URL, or empty when the markup gave none.

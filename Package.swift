@@ -13,7 +13,7 @@ import Foundation
 let useLocalDeps = ProcessInfo.processInfo.environment["RETICULUM_LOCAL_DEPS"] != nil
 let reticulumDependency: Package.Dependency = useLocalDeps
     ? .package(path: "../ReticulumSwift")
-    : .package(url: "https://github.com/SullivanPrell/ReticulumSwift.git", from: "1.28.0")
+    : .package(url: "https://github.com/SullivanPrell/ReticulumSwift.git", from: "1.34.1")
 
 let package = Package(
     name: "NomadNetSwift",
@@ -42,6 +42,5 @@ let package = Package(
             ]
         ),
     ],
-    // Swift 6 mode waits for OPS-12 Phase 2.
-    swiftLanguageModes: [.v5]
+    swiftLanguageModes: [.v6]
 )

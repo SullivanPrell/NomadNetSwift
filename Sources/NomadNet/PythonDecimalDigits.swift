@@ -18,7 +18,7 @@
 ///
 /// `scripts/generate-decimal-digits.py` wrote this file from Python 3.14.5
 /// (Unicode 16.0.0).
-enum PythonDecimalDigits {
+enum PythonDecimalDigits: Sendable {
 
   /// The value of `scalar` as one decimal digit, or `nil` when Python doesn't read it as one.
   static func value(_ scalar: Unicode.Scalar) -> Int? {

@@ -59,7 +59,7 @@ extension String {
 // MARK: - Parser state
 
 /// Mutable parsing state threaded through the document parse.
-private struct ParseState {
+private struct ParseState: Sendable {
   // Literal / table modes
   var literal: Bool = false
   var tableMode: Bool = false
@@ -132,7 +132,7 @@ private struct ParseState {
 /// widget tree: the `#!fg=` / `#!bg=` page colors (Browser.py:1824-1844) and
 /// the anchors map bound by `markup_to_attrmaps` (MicronParser.py:126-131,
 /// exposed at :142). Returned as one value so no consumer can drop them.
-public struct MicronPage: Equatable {
+public struct MicronPage: Equatable, Sendable {
   /// The parsed document AST.
   public let nodes: [MicronNode]
 
@@ -225,7 +225,7 @@ public struct MicronPage: Equatable {
 /// ```swift
 /// let page = MicronParser.parsePage(markupString)
 /// ```
-public struct MicronParser {
+public struct MicronParser: Sendable {
 
   // MARK: Public API
 
@@ -1028,7 +1028,7 @@ public struct MicronParser {
 
   // MARK: - Mode enum (private)
 
-  private enum ParseMode {
+  private enum ParseMode: Sendable {
     case text
     case formatting
   }
