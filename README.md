@@ -11,7 +11,7 @@
 A Swift port of [NomadNet](https://github.com/markqvist/NomadNet) (Nomad Network): pages and services carried over Reticulum, with end-to-end encryption and no central server.
 
 [![Platforms](https://img.shields.io/badge/platforms-iOS%2016%2B%20%7C%20macOS%2013%2B-blue)](#requirements)
-[![Swift](https://img.shields.io/badge/Swift-6.0-orange)](https://swift.org)
+[![Swift](https://img.shields.io/badge/Swift-6.2-orange)](https://swift.org)
 [![CI](https://github.com/SullivanPrell/NomadNetSwift/actions/workflows/ci.yml/badge.svg)](https://github.com/SullivanPrell/NomadNetSwift/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)](#testing)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -36,7 +36,7 @@ Where this port differs from it, the port is wrong. Unit tests cover about 83% o
 
 ## Requirements
 
-- Swift 6.0+ (Xcode 16+), iOS 18+ / macOS 15+
+- Swift 6.2+ (Xcode 26+), iOS 18+ / macOS 15+
 - Depends on [ReticulumSwift](https://github.com/SullivanPrell/ReticulumSwift) 1.23.0+
 
 ## Installation
