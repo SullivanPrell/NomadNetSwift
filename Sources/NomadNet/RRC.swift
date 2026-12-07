@@ -32,7 +32,7 @@ extension NSLock {
 /// A received or sent RRC chat message.
 ///
 /// Corresponds to Python `RRCMessage` in `nomadnet/RRC.py`.
-public struct RRCMessage {
+public struct RRCMessage: Sendable {
   /// Message kind, as recorded in the room history log.
   public var kind: String
   /// Room the message belongs to, or `nil` for hub-level messages.
@@ -65,14 +65,14 @@ public struct RRCMessage {
 // MARK: - RRC constants
 
 /// Wire constants and envelope coding for the RRC protocol.
-public enum RRC {
+public enum RRC: Sendable {
   /// Protocol version carried in every envelope.
   public static let version: Int = 1
 
   // The members below are the reference's own map-key names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// Integer CBOR map keys—K_V, K_T, K_ID, K_TS, K_SRC, K_ROOM, K_BODY, K_NICK.
-  public enum Key {
+  public enum Key: Sendable {
     public static let version: Int = 0
     public static let type: Int = 1
     public static let id: Int = 2
@@ -86,7 +86,7 @@ public enum RRC {
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// HELLO body indices—B_HELLO_NAME, B_HELLO_VER, B_HELLO_CAPS.
-  public enum HelloField {
+  public enum HelloField: Sendable {
     public static let name: Int = 0
     public static let ver: Int = 1
     public static let caps: Int = 2
@@ -95,7 +95,7 @@ public enum RRC {
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// WELCOME body indices—B_WELCOME_HUB, B_WELCOME_VER, B_WELCOME_CAPS, B_WELCOME_LIMITS.
-  public enum WelcomeField {
+  public enum WelcomeField: Sendable {
     public static let hub: Int = 0
     public static let ver: Int = 1
     public static let caps: Int = 2
@@ -105,7 +105,7 @@ public enum RRC {
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// Capability flag indices—CAP_RESOURCE_ENVELOPE, CAP_ACTION.
-  public enum Cap {
+  public enum Cap: Sendable {
     public static let resourceEnvelope: Int = 0
     public static let action: Int = 1
   }
@@ -113,7 +113,7 @@ public enum RRC {
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// Indices into the WELCOME limits dict—L_MAX_NICK_BYTES, …, L_RATE_LIMIT_MSGS_PER_MINUTE.
-  public enum LimitField {
+  public enum LimitField: Sendable {
     public static let maxNickBytes: Int = 0
     public static let maxRoomNameBytes: Int = 1
     public static let maxMsgBodyBytes: Int = 2
@@ -124,7 +124,7 @@ public enum RRC {
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// Indices into T_RESOURCE_ENVELOPE body—B_RES_ID, …, B_RES_ENCODING.
-  public enum ResField {
+  public enum ResField: Sendable {
     public static let id: Int = 0
     public static let kind: Int = 1
     public static let size: Int = 2
@@ -135,7 +135,7 @@ public enum RRC {
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// Resource kind strings—RES_KIND_NOTICE, RES_KIND_MOTD, RES_KIND_BLOB.
-  public enum ResKind {
+  public enum ResKind: Sendable {
     public static let notice: String = "notice"
     public static let motd: String = "motd"
     public static let blob: String = "blob"
@@ -144,7 +144,7 @@ public enum RRC {
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// CBOR text keys used in per-room history log entries.
-  public enum HistKey {
+  public enum HistKey: Sendable {
     public static let kind: String = "k"
     public static let src: String = "s"
     public static let nick: String = "n"
@@ -167,7 +167,7 @@ public enum RRC {
   // The members below are the reference's own message-type names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
   /// Integer message-type codes carried under `Key.type`.
-  public enum MessageType {
+  public enum MessageType: Sendable {
     public static let hello: Int = 1
     public static let welcome: Int = 2
     public static let join: Int = 10
@@ -189,7 +189,7 @@ public enum RRC {
   // MARK: - Envelope
 
   /// Decoded RRC envelope.
-  public struct Envelope {
+  public struct Envelope: Sendable {
     /// Protocol version the envelope was encoded with.
     public let version: Int
     /// Message-type code, one of `MessageType`.
@@ -268,7 +268,7 @@ public enum RRC {
   }
 
   /// Failures raised while decoding an envelope.
-  public enum DecodeError: Error {
+  public enum DecodeError: Error, Sendable {
     case missingField(String)
     case unexpectedType(String)
   }
@@ -277,7 +277,7 @@ public enum RRC {
 // MARK: - RRCHubError
 
 /// Failures raised by hub operations.
-public enum RRCHubError: Error {
+public enum RRCHubError: Error, Sendable {
   case notConnected
   case emptyRoom
   case messageTooLong
@@ -290,12 +290,16 @@ public enum RRCHubError: Error {
 /// A connection to a single RRC hub.
 ///
 /// Corresponds to Python `RRCHub` in `nomadnet/RRC.py`.
-public final class RRCHub {
+///
+/// `@unchecked Sendable`: link callbacks run on ReticulumSwift's threads. The `unsafe`-prefixed
+/// fields and the room, member and pending-request tables are read and written under `lock`;
+/// the settings the app changes are `@Locked`.
+public final class RRCHub: @unchecked Sendable {
 
   // MARK: Status
 
   /// Connection state of a hub.
-  public enum Status: Int {
+  public enum Status: Int, Sendable {
     case disconnected = 0
     case connecting = 1
     case connected = 2
@@ -309,7 +313,7 @@ public final class RRCHub {
   /// Destination name the hub is reached at.
   public let destName: String
   /// Local display name for the hub.
-  public var name: String
+  @Locked public var name: String
 
   /// Current connection state.
   public var status: Status {
@@ -444,13 +448,13 @@ public final class RRCHub {
 
   // Settings
   /// Whether the hub is redialled after an unexpected disconnect.
-  public var autoReconnect: Bool = false
+  @Locked public var autoReconnect: Bool = false
   /// Whether the room list is requested on connect.
-  public var autoList: Bool = false
+  @Locked public var autoList: Bool = false
   /// Whether the member list is requested on join.
-  public var autoWho: Bool = false
+  @Locked public var autoWho: Bool = false
   /// Nickname used instead of the app-wide one, when set.
-  public var nickOverride: String? = nil
+  @Locked public var nickOverride: String? = nil
 
   // MARK: Internal state (accessible from tests via @testable import)
 
@@ -470,7 +474,7 @@ public final class RRCHub {
   private var listFragmentUntil: TimeInterval = 0  // systemUptime, like time.monotonic()
   /// `LIST_FRAGMENT_WINDOW`: how long after a `/list` line chunked continuation lines are merged.
   internal static let listFragmentWindow: TimeInterval = 60
-  internal var sendHook: ((Data) -> Void)? = nil
+  @Locked internal var sendHook: (@Sendable (Data) -> Void)? = nil
 
   // MARK: Class-level constants
 
@@ -495,8 +499,8 @@ public final class RRCHub {
   private let historyIOLock = NSLock()
   private var unsafeLink: Link? = nil
   private var manualDisconnect: Bool = false
-  private var reconnectTask: Task<Void, Never>? = nil
-  private var helloTask: Task<Void, Never>? = nil
+  @Locked private var reconnectTask: Task<Void, Never>? = nil
+  @Locked private var helloTask: Task<Void, Never>? = nil
   private var historyWriteFailed: Bool = false
   private var lastHistoryClean: Date = .distantPast
   /// Time `cleanHistory` last removed an entry.
@@ -507,14 +511,14 @@ public final class RRCHub {
   ///
   /// The retain cycle (manager→hub→manager) is broken by `RRCManager.removeHub`
   /// which sets `hub.manager = nil` before releasing the hub.
-  internal var manager: RRCManager?
+  @Locked internal var manager: RRCManager?
 
   /// Default cap on an accepted hub→client resource transfer (256 KiB).
   ///
   /// Mirrors Python's `rrc_max_accepted_resource_size` default (commit 510d476).
   public static let defaultMaxAcceptedResourceSize: Int = 262144
 
-  private struct ResourceExpectation {
+  private struct ResourceExpectation: Sendable {
     var kind: String
     var size: Int
     var sha256: Data?
@@ -868,7 +872,7 @@ public final class RRCHub {
       hook(payload)
       return
     }
-    guard let link = unsafeLink else { throw RRCHubError.notConnected }
+    guard let link = lock.withLock({ unsafeLink }) else { throw RRCHubError.notConnected }
     try link.send(payload)
   }
 
@@ -1822,7 +1826,7 @@ public final class RRCHub {
 
   /// Reset the history-clean cooldown so the next `cleanHistory()` call runs immediately.
   internal func testResetHistoryClean() {
-    lastHistoryClean = .distantPast
+    lock.withLock { lastHistoryClean = .distantPast }
   }
 }
 
@@ -1831,16 +1835,20 @@ public final class RRCHub {
 /// Manages a list of RRC hub connections and persists their configuration.
 ///
 /// Corresponds to Python `RRCManager` in `nomadnet/RRC.py`.
-public final class RRCManager {
+///
+/// `@unchecked Sendable`: hubs call it from link threads. `hubs` and the active hub and room are
+/// read and written under `lock`, the callbacks and settings are `@Locked`, and `app` is set by
+/// `init`.
+public final class RRCManager: @unchecked Sendable {
 
   // MARK: Public state
 
   /// Hubs this manager holds.
   public private(set) var hubs: [RRCHub] = []
   /// Fires when hub or room state changes.
-  public var onChangeCallback: ((RRCHub?) -> Void)?
+  @Locked public var onChangeCallback: (@Sendable (RRCHub?) -> Void)?
   /// Fires for each message received on any hub.
-  public var onMessageCallback: ((RRCHub, RRCMessage) -> Void)?
+  @Locked public var onMessageCallback: (@Sendable (RRCHub, RRCMessage) -> Void)?
 
   /// Maximum size, in bytes, of a hub→client resource transfer this client
   /// accepts.
@@ -1854,14 +1862,14 @@ public final class RRCManager {
   public weak var app: NomadNetworkAppProtocol?
 
   // Direct identity / storage for test-mode construction (override app)
-  private var identityOverride: Identity?
-  private var storageOverride: URL?
-  private var nicknameOverride: String?
+  private let identityOverride: Identity?
+  private let storageOverride: URL?
+  private let nicknameOverride: String?
 
   // Test-friendly overrides for history behavior (bypass app protocol)
-  internal var rrcHistoryPerRoomCapOverride: Int? = nil
-  internal var rrcFilterLoadedHistoryOverride: Bool? = nil
-  internal var rrcEphemeralNoticesTimeoutOverride: TimeInterval? = nil
+  @Locked internal var rrcHistoryPerRoomCapOverride: Int? = nil
+  @Locked internal var rrcFilterLoadedHistoryOverride: Bool? = nil
+  @Locked internal var rrcEphemeralNoticesTimeoutOverride: TimeInterval? = nil
 
   internal var rrcHistoryPerRoomCap: Int? {
     rrcHistoryPerRoomCapOverride ?? app?.rrcHistoryPerRoomCap
@@ -1875,8 +1883,8 @@ public final class RRCManager {
 
   private let lock = NSLock()
   private let saveLock = NSLock()
-  private var loaded = false
-  private var loading = false
+  @Locked private var loaded = false
+  @Locked private var loading = false
   private var activeHub: RRCHub? = nil
   private var activeRoom: String? = nil
 
@@ -1891,11 +1899,14 @@ public final class RRCManager {
   /// Production init—supply an app conforming to `NomadNetworkAppProtocol`.
   public init(app: NomadNetworkAppProtocol? = nil) {
     self.app = app
+    identityOverride = nil
+    storageOverride = nil
+    nicknameOverride = nil
   }
 
   /// Test-friendly init—supply identity / storagePath / nickname directly.
-  public convenience init(identity: Identity, storagePath: URL? = nil, nickname: String? = nil) {
-    self.init(app: nil)
+  public init(identity: Identity, storagePath: URL? = nil, nickname: String? = nil) {
+    app = nil
     identityOverride = identity
     storageOverride = storagePath
     nicknameOverride = nickname

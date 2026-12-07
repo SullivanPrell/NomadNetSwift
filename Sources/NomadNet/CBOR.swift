@@ -24,12 +24,12 @@ import Foundation
 /// - `null`—null
 ///
 /// Corresponds to the `cbor_py` library used by NomadNet (`nomadnet/vendor/cbor.py`).
-public enum CBOR {
+public enum CBOR: Sendable {
 
   // MARK:–Value type
 
   /// Decoded CBOR value.
-  public indirect enum Value: Equatable {
+  public indirect enum Value: Equatable, Sendable {
     case uint(UInt64)
     case int(Int64)  // negative integers
     case bytes(Data)
@@ -66,7 +66,7 @@ public enum CBOR {
   // MARK:–Errors
 
   /// Failures raised while decoding CBOR.
-  public enum CBORError: Error {
+  public enum CBORError: Error, Sendable {
     case unexpectedEndOfData
     case unsupportedType(UInt8)
     case invalidUTF8

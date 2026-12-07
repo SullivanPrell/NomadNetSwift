@@ -9,6 +9,7 @@
 //===----------------------------------------------------------------------===//
 
 import ReticulumSwift
+import Synchronization
 import XCTest
 
 @testable import NomadNet
@@ -387,10 +388,10 @@ final class RRCHubNickTests: XCTestCase {
 final class RRCHubSendHelloTests: XCTestCase {
   func testSendHelloContainsHelloType() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let t) = env[RRC.Key.type] else { return XCTFail("no type") }
     XCTAssertEqual(Int(t), RRC.MessageType.hello)
   }
@@ -398,39 +399,39 @@ final class RRCHubSendHelloTests: XCTestCase {
   func testSendHelloContainsSrc() throws {
     let id = Identity()
     let h = makeHub(identity: id)
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .bytes(let src) = env[RRC.Key.src] else { return XCTFail("no src") }
     XCTAssertEqual(src, id.hash)
   }
 
   func testSendHelloContainsVersion() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let v) = env[RRC.Key.version] else { return XCTFail("no version") }
     XCTAssertEqual(Int(v), RRC.version)
   }
 
   func testSendHelloBodyIsMap() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .map(_) = env[RRC.Key.body] else { return XCTFail("body should be a map") }
   }
 
   func testSendHelloBodyContainsName() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .map(let bodyPairs) = env[RRC.Key.body] else { return XCTFail() }
     var bodyDict: [Int: CBOR.Value] = [:]
     for (k, v) in bodyPairs { if case .uint(let u) = k { bodyDict[Int(u)] = v } }
@@ -440,10 +441,10 @@ final class RRCHubSendHelloTests: XCTestCase {
 
   func testSendHelloBodyContainsCaps() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .map(let bodyPairs) = env[RRC.Key.body] else { return XCTFail() }
     var bodyDict: [Int: CBOR.Value] = [:]
     for (k, v) in bodyPairs { if case .uint(let u) = k { bodyDict[Int(u)] = v } }
@@ -453,20 +454,20 @@ final class RRCHubSendHelloTests: XCTestCase {
   func testSendHelloIncludesNickWhenSet() throws {
     let h = makeHub()
     h.nickOverride = "alice"
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .text(let n) = env[RRC.Key.nick] else { return XCTFail("no nick") }
     XCTAssertEqual(n, "alice")
   }
 
   func testSendHelloOmitsNickWhenNil() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.sendHello()
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     XCTAssertNil(env[RRC.Key.nick])
   }
 }
@@ -699,11 +700,11 @@ final class RRCHubMessageHandlerTests: XCTestCase {
 final class RRCHubPingPongTests: XCTestCase {
   func testOnPingRespondsWithPong() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     let pingBody = Data(repeating: 0x42, count: 8)
     h.onPacket(makePkt(type: RRC.MessageType.ping, src: makeSrc(), body: .bytes(pingBody)))
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let t) = env[RRC.Key.type] else { return XCTFail("no type") }
     XCTAssertEqual(Int(t), RRC.MessageType.pong)
   }
@@ -725,50 +726,50 @@ final class RRCHubPingPongTests: XCTestCase {
 final class RRCHubOutboundTests: XCTestCase {
   func testJoinRoomCBORType() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     try h.joinRoom("lobby")
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let t) = env[RRC.Key.type] else { return XCTFail() }
     XCTAssertEqual(Int(t), RRC.MessageType.join)
   }
 
   func testJoinRoomCBORRoom() throws {
     let h = makeHub()
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     try h.joinRoom("DEV")  // should normalize
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .text(let r) = env[RRC.Key.room] else { return XCTFail() }
     XCTAssertEqual(r, "dev")
   }
 
   func testPartRoomCBORType() throws {
     let h = makeHub(rooms: ["lobby"])
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     h.partRoom("lobby")
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let t) = env[RRC.Key.type] else { return XCTFail() }
     XCTAssertEqual(Int(t), RRC.MessageType.part)
   }
 
   func testSendMessageCBORType() throws {
     let h = makeHub(rooms: ["lobby"])
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     _ = try h.sendMessage(room: "lobby", text: "hello")
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let t) = env[RRC.Key.type] else { return XCTFail() }
     XCTAssertEqual(Int(t), RRC.MessageType.msg)
   }
 
   func testSendMessageCBORBody() throws {
     let h = makeHub(rooms: ["lobby"])
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     _ = try h.sendMessage(room: "lobby", text: "world")
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .text(let b) = env[RRC.Key.body] else { return XCTFail() }
     XCTAssertEqual(b, "world")
   }
@@ -791,10 +792,10 @@ final class RRCHubOutboundTests: XCTestCase {
 
   func testSendActionCBORType() throws {
     let h = makeHub(rooms: ["lobby"])
-    var sent: Data? = nil
-    h.sendHook = { sent = $0 }
+    let sent = Mutex<Data?>(nil)
+    h.sendHook = { data in sent.withLock { $0 = data } }
     _ = try h.sendAction(room: "lobby", text: "waves")
-    let env = try decodeSentEnv(XCTUnwrap(sent))
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let t) = env[RRC.Key.type] else { return XCTFail() }
     XCTAssertEqual(Int(t), RRC.MessageType.action)
   }
@@ -1056,18 +1057,18 @@ final class RRCManagerTests: XCTestCase {
     let h = mgr.addHub(hash: Data(repeating: 0xAB, count: 16))
     _ = h.addRoom("lobby")
     _ = h.addRoom("dev")
-    var joinsSent: [String] = []
+    let joinsSent = Mutex<[String]>([])
     h.sendHook = { data in
       if let env = try? decodeSentEnv(data),
         let tv = env[RRC.Key.type], case .uint(let t) = tv, Int(t) == RRC.MessageType.join,
         let rv = env[RRC.Key.room], case .text(let r) = rv
       {
-        joinsSent.append(r)
+        joinsSent.withLock { $0.append(r) }
       }
     }
     mgr.onWelcome(hub: h)
-    XCTAssertTrue(joinsSent.contains("lobby"))
-    XCTAssertTrue(joinsSent.contains("dev"))
+    XCTAssertTrue(joinsSent.withLock { $0 }.contains("lobby"))
+    XCTAssertTrue(joinsSent.withLock { $0 }.contains("dev"))
   }
 }
 

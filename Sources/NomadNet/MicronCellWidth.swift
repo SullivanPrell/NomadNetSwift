@@ -16,7 +16,7 @@
 ///
 /// `scripts/generate-cell-width.py` wrote this file from wcwidth 0.9.1
 /// (Unicode 18.0.0), as urwid 4.2.4 uses it.
-enum MicronCellWidth {
+enum MicronCellWidth: Sendable {
 
   /// Whether urwid draws `scalar` in exactly one terminal cell.
   static func isSingleCell(_ scalar: Unicode.Scalar) -> Bool {
