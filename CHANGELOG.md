@@ -5,6 +5,8 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+## [2.3.0]—Swift 6 language mode
+
 ### Changed
 
 - **Building needs Swift 6.2 (Xcode 26).** `swift-tools-version` is 6.2.
