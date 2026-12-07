@@ -933,9 +933,9 @@ public final class RRCHub: @unchecked Sendable {
     guard let r = try? normalizeRoom(room) else { return }
     let ownSrc = manager?.identity?.hash ?? Data()
     let pairs = makeBasePairs(type: RRC.MessageType.part, src: ownSrc, room: r)
-    lock.withLock { pendingParts.insert(r) }
+    _ = lock.withLock { pendingParts.insert(r) }
     try? sendEnv(pairs)
-    lock.withLock { unsafeRooms.remove(r) }
+    _ = lock.withLock { unsafeRooms.remove(r) }
     manager?.save()
     manager?.notifyChange(self)
   }
@@ -1148,7 +1148,7 @@ public final class RRCHub: @unchecked Sendable {
     if selfJoin {
       if !silent { recordSystem(room: r, text: "You joined #\(r)") }
       if autoWho {
-        lock.withLock { silentWhoRooms.insert(r) }
+        _ = lock.withLock { silentWhoRooms.insert(r) }
         try? sendCommand(text: "/who \(r)", room: r)
       }
       manager?.save()
