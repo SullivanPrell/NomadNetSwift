@@ -1,11 +1,11 @@
 # NomadNetSwift
 
 > **Reticulum and Nomad Network are the work of [Mark Qvist](https://github.com/markqvist).** NomadNetSwift
-> is a community translation of his Python NomadNet implementation into Swift. It's
-> **not an official Reticulum project** and **not a clean-room implementation**. The
+> is a community translation of his Python NomadNet implementation into Swift. It isn't
+> an official Reticulum project or a clean-room implementation. The
 > canonical project and reference implementation live at
-> **[github.com/markqvist/NomadNet](https://github.com/markqvist/NomadNet)**, part of the broader
-> **[Reticulum](https://github.com/markqvist/Reticulum)** network created by Mark Qvist;
+> [github.com/markqvist/NomadNet](https://github.com/markqvist/NomadNet), part of the broader
+> [Reticulum](https://github.com/markqvist/Reticulum) network created by Mark Qvist;
 > start there to understand the protocol itself. See [Provenance](#provenance).
 
 A Swift port of [NomadNet](https://github.com/markqvist/NomadNet) (Nomad Network): pages and services carried over Reticulum, with end-to-end encryption and no central server.
@@ -17,12 +17,11 @@ A Swift port of [NomadNet](https://github.com/markqvist/NomadNet) (Nomad Network
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 Nomad Network is a resilient, server-optional "web" that runs entirely over
-Reticulum: nodes host pages written in **Micron** markup and serve files; clients
-browse them by cryptographic address. It works over any Reticulum interface—including
-LoRa and packet radio—with no DNS, no central servers, and end-to-end
-encryption throughout.
+Reticulum: nodes host pages written in Micron markup and serve files; clients
+browse them by cryptographic address. It works over any Reticulum interface, including
+LoRa and packet radio, and it needs no DNS.
 
-**NomadNetSwift** translates that into Swift: a Micron parser, a node that serves
+NomadNetSwift translates that into Swift: a Micron parser, a node that serves
 pages and files, a browser, an RRC (Reticulum Relay Chat) client, and a node directory. In the
 interoperability suite, a Swift client browses a Python node and the reverse.
 
@@ -91,8 +90,8 @@ node directory.
 
 ## Documentation
 
-- [docs/USAGE.md](docs/USAGE.md)—Micron, nodes, browser, RRC, directory
-- [CONTRIBUTING.md](CONTRIBUTING.md)—dev workflow and conventions
+- [docs/USAGE.md](docs/USAGE.md): Micron, nodes, browser, RRC, directory
+- [CONTRIBUTING.md](CONTRIBUTING.md): dev workflow and conventions
 
 ## Testing
 
@@ -115,8 +114,8 @@ that way carry a `Co-Authored-By: Claude` trailer.
 
 ## License
 
-NomadNet itself is **GPL-3.0**, not the Reticulum License used by RNS and LXMF.
+NomadNet itself is GPL-3.0, not the Reticulum License used by RNS and LXMF.
 As a derivative work, NomadNetSwift is released under the same license: the
-**GNU General Public License, version 3**. See [LICENSE](LICENSE). NomadNetSwift
+GNU General Public License, version 3. See [LICENSE](LICENSE). NomadNetSwift
 is a derivative work of [NomadNet](https://github.com/markqvist/NomadNet) by
 Mark Qvist, as [Provenance](#provenance) describes. See [NOTICE](NOTICE).
