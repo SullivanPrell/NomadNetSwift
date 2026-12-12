@@ -5,7 +5,7 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
-## [2.3.0]—Swift 6 language mode
+## [2.3.0] - Swift 6 language mode
 
 ### Changed
 
@@ -17,7 +17,7 @@ All notable changes to NomadNetSwift are documented here. This project follows
 - `RRCHub` and `RRCManager` are `Sendable`. The settings an app changes on them are read and
   written under a lock. The Micron, CBOR and RRC value types are `Sendable`.
 
-## [2.2.0]—iOS 18 and macOS 15 floor
+## [2.2.0] - iOS 18 and macOS 15 floor
 
 ### Changed
 
@@ -25,7 +25,7 @@ All notable changes to NomadNetSwift are documented here. This project follows
   and the package needs Swift 6.0 tools (Xcode 16). Every target still builds in the Swift 5
   language mode. ReticulumSwift moves to the same floor.
 
-## [2.1.0]—Micron row depths and fold sections
+## [2.1.0] - Micron row depths and fold sections
 
 ### Added
 
@@ -37,7 +37,7 @@ All notable changes to NomadNetSwift are documented here. This project follows
   `Browser.init_folds` computes them (Browser.py:1139-1146). An anchor marker counts as the
   row it binds to. `scripts/micron-fold-vectors.py` prints the test vectors from NomadNet.
 
-## [2.0.0]—NNDirectory removed, and Micron reads numbers and structure as NomadNet 1.5.1 does
+## [2.0.0] - NNDirectory removed, and Micron reads numbers and structure as NomadNet 1.5.1 does
 
 ### Source-breaking
 
@@ -76,7 +76,7 @@ for `` >`Ff00a`fb `` is the theme's plain foreground (`MicronParser.py:15`). The
 switches in apps.
 
 
-## [1.6.0]—RRC on low-MTU links, three Micron features, and NNDirectory parity
+## [1.6.0] - RRC on low-MTU links, three Micron features, and NNDirectory parity
 
 ### Source-breaking
 
@@ -158,7 +158,7 @@ switches in apps.
   and no Python counterpart. Use the `*AnnounceReceived` methods.
 
 
-## [1.5.2]—NomadNet 1.5.1: a custom RRC hub name is a wanted type
+## [1.5.2] - NomadNet 1.5.1: a custom RRC hub name is a wanted type
 
 ### NomadNet 1.5.1 parity
 
@@ -178,7 +178,7 @@ for `Reticulum.wantsDestinationType(_:requester:)`.
 - The stamp costs and values in the text UI's announce stream (`ui/textui/Network.py`), and
   the guide's text for the new settings (`ui/textui/Guide.py`).
 
-## [1.5.1]—RRC integers past Int.max are skipped
+## [1.5.1] - RRC integers past Int.max are skipped
 
 NomadNetSwift requires ReticulumSwift 1.26.0, which refuses a resource advertisement with a data
 size past `Int.max`. The RRC hub converts that size with `Int(_:)`
@@ -191,7 +191,7 @@ size past `Int.max`. The RRC hub converts that size with `Int(_:)`
   ignores such a capability or limit. Python's CBOR decoder reads any integer as an unbounded
   `int` (`RRC.py:964-975`, `:1013-1021`), so one hub packet could end the app.
 
-## [1.5.0]—Micron by code point, and bounded CBOR nesting
+## [1.5.0] - Micron by code point, and bounded CBOR nesting
 
 ### The Micron parser reads a line by code point
 
@@ -225,7 +225,7 @@ NomadNet 1.4.4.
   it (`cbor.py:311-312`, `:364`), so Python accepts array and map nesting up to its recursion
   limit, near 330 levels. No RRC envelope nests more than three.
 
-## [1.4.0]—NomadNet 1.4.4 parity
+## [1.4.0] - NomadNet 1.4.4 parity
 
 NomadNetSwift tracks Python NomadNet 1.4.4, and requires ReticulumSwift 1.23.0, which ports
 the RNS 1.5.5 that NomadNet 1.4.4 requires.
@@ -268,7 +268,7 @@ contains:
 The tests use Swift Testing, which needs Xcode 16 or later. Build & test runs on macos-15 with
 Xcode 26.3 pinned, and a Build (Swift 5.10) job builds the library on macos-14.
 
-## [1.3.0]—relicensed to match upstream NomadNet
+## [1.3.0] - relicensed to match upstream NomadNet
 
 ### Changed
 
@@ -283,7 +283,7 @@ Xcode 26.3 pinned, and a Build (Swift 5.10) job builds the library on macos-14.
 ### Deprecated
 
 - `RRCHub._onPacket(_:)`, `RRCHub._msgFromEntry(room:entry:)` and
-  `RRCHub._persistableRoom(_:)`—use `onPacket(_:)`, `msgFromEntry(room:entry:)`
+  `RRCHub._persistableRoom(_:)`. Use `onPacket(_:)`, `msgFromEntry(room:entry:)`
   and `persistableRoom(_:)`. The 1.2.0 names remain as forwarding aliases marked
   `@available(*, deprecated, renamed:)` until 2.0.0.
   `swift package diagnose-api-breaking-changes 1.2.0` reports no breaking changes.
@@ -292,7 +292,7 @@ Xcode 26.3 pinned, and a Build (Swift 5.10) job builds the library on macos-14.
 
 ### Added
 
-- `MicronParser.parsePage(_:)` returning `MicronPage`—the page-level parse
+- `MicronParser.parsePage(_:)` returning `MicronPage`, the page-level parse
   result carrying the node tree, the anchors map (name → node index, bound the
   way `markup_to_attrmaps` binds `pending_anchors` to rows), and the `#!fg=` /
   `#!bg=` page colors extracted the way the Python browser does
@@ -303,7 +303,7 @@ Xcode 26.3 pinned, and a Build (Swift 5.10) job builds the library on macos-14.
   row bound by an explicit `` `:name `` declaration (previously the parsed
   anchor name was discarded); heading slugs bind to the `.heading` node itself.
 - `NomadNetBrowser.onPageParsed` callback and `NomadNetBrowser.currentPage`,
-  exposing the page-level result (colors + anchors) to consumers—the Swift
+  exposing the page-level result (colors + anchors) to consumers. They're the Swift
   equivalent of the Python browser's `page_background_color` /
   `page_foreground_color` and `attr_maps.anchors` state.
 
@@ -316,24 +316,24 @@ Xcode 26.3 pinned, and a Build (Swift 5.10) job builds the library on macos-14.
 
 ### Deprecated
 
-- `MicronParser.parse(_:)`—use `parsePage(_:)`; the nodes-only result
+- `MicronParser.parse(_:)`. Use `parsePage(_:)`; the nodes-only result
   discards page colors and anchors.
 
-## [1.0.0]—initial public release
+## [1.0.0] - initial public release
 
-First public release of NomadNetSwift—a Swift port of
+First public release of NomadNetSwift, a Swift port of
 [NomadNet](https://github.com/markqvist/NomadNet) (Nomad Network), wire-compatible
 with the Python reference.
 
 ### Highlights
 
-- **Micron** markup parser → renderable AST (`MicronNode` / `MicronSpan`), with
+- Micron markup parser → renderable AST (`MicronNode` / `MicronSpan`), with
   helpers for stripping codes and slugifying.
-- **NNNode**—host Micron pages and downloadable files with on-demand generators,
+- NNNode: host Micron pages and downloadable files with on-demand generators,
   announce data, and link-peer tracking.
-- **NomadNetBrowser**—fetch and navigate content with page history
+- NomadNetBrowser: fetch and navigate content with page history
   (back / forward / reload) and `NomadNetURL` address parsing.
-- **RRC**—Remote Resource Calls for invoking remote services.
-- **NNDirectory**—a directory of known nodes learned from announces.
+- RRC: the Reticulum Relay Chat client, for chat rooms on RRC hubs.
+- NNDirectory: a directory of known nodes learned from announces.
 
 Covered by 470 unit tests (~83% line coverage). Built on ReticulumSwift 1.0.0.

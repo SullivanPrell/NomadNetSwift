@@ -1,20 +1,19 @@
 # Contributing to NomadNetSwift
 
-NomadNetSwift targets **protocol parity with Python NomadNet**
-(<https://github.com/markqvist/NomadNet>)—Micron rendering, node serving, and
+NomadNetSwift targets protocol parity with Python NomadNet
+(<https://github.com/markqvist/NomadNet>). Micron rendering, node serving, and
 browsing must match the reference.
 
 ## Ground rules
 
-- **Test-driven**: failing test first, implement to green, commit. Keep the full
-  `swift test` suite green (no regressions).
-- **Parity**: source comments reference the corresponding Python files
-  (`Node.py`, `MicronParser.py`, `Browser.py`, `RRC.py`)—keep logic aligned.
-- **Cite the reference.** NomadNetSwift is a translation of the Python implementation, not
+- Write a failing test first, implement to green, commit. Keep the full
+  `swift test` suite green.
+- Keep logic aligned with the Python files the source comments reference
+  (`Node.py`, `MicronParser.py`, `Browser.py`, `RRC.py`).
+- Cite the reference. NomadNetSwift is a translation of the Python implementation, not
   a clean-room one. When a change ports Python behavior, its doc comment names the
   Python file and function it translates.
-- **Disclose machine assistance.** If a tool generated part of a change, say so in
-  the pull request and add a `Co-Authored-By` trailer. The pull request's author
+- If a tool generated part of a change, say so in the pull request and add a `Co-Authored-By` trailer. The pull request's author
   answers for all of it.
 
 ## Setup
@@ -25,7 +24,7 @@ cd NomadNetSwift
 swift test
 ```
 
-The package builds with Swift 6.0 and later (Xcode 16 or later), which also ships Swift
+The package builds with Swift 6.2 and later (Xcode 26 or later), which also ships Swift
 Testing.
 
 By default the package resolves ReticulumSwift from its published release. To

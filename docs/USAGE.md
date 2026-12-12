@@ -1,8 +1,7 @@
 # Using NomadNetSwift
 
-NomadNetSwift has four parts: the **Micron** markup engine, a **node** that serves
-pages and files, a **browser** that fetches them, and **RRC** / the node
-**directory**. All run on a ReticulumSwift stack.
+NomadNetSwift has four parts: the Micron markup engine, a node that serves
+pages and files, a browser that fetches them, and the RRC chat client. All run on a ReticulumSwift stack.
 
 ## Micron markup
 
@@ -57,7 +56,9 @@ let browser = NomadNetBrowser(timeout: 15)
 browser.onPageLoaded = { ast, url in /* render the Micron AST */ }
 browser.onError      = { message, url in /* show the error */ }
 
-browser.navigate(to: NomadNetURL("<destination_hash>:/page/index.mu"))
+if let url = NomadNetURL.parse("<destination_hash>:/page/index.mu") {
+    browser.navigate(to: url)
+}
 browser.goBack(); browser.goForward(); browser.reload()
 ```
 
@@ -66,8 +67,8 @@ form fields for request submission.
 
 ## RRC
 
-- **RRC (Reticulum Relay Chat)** is a real-time text chat protocol. The client
-  joins rooms on RRC hubs, which Reticulum destination hashes address.
+RRC (Reticulum Relay Chat) is a real-time text chat protocol. The client
+joins rooms on RRC hubs, each addressed by a Reticulum destination hash.
 
 ## Interop
 
@@ -76,5 +77,5 @@ Swift browser can load pages from a Python node (and the reverse). Python NomadN
 the authority. Where the two disagree, the Swift port has the bug. For testing against Python, see
 ReticulumSwift's
 [INTEROP guide](https://github.com/SullivanPrell/ReticulumSwift/blob/main/docs/INTEROP.md).
-The Micron reference is documented in the upstream
-[NomadNet](https://github.com/markqvist/NomadNet) project.
+The upstream [NomadNet](https://github.com/markqvist/NomadNet) project documents Micron
+itself.
