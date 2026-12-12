@@ -75,4 +75,24 @@ struct MicronFoldTests {
     }
     #expect(page.foldSection(of: 0) == 1..<2)
   }
+
+  /// Markups where an anchor marker precedes a row at another depth than the line before it.
+  static let anchorMarkups = [
+    "`->A\nx\n`:here\ny\n>B",
+    "`->A\nx\n`:b\n>B\ny",
+    "x\n`:b\n>>Deeper\ny",
+    ">>A\nx\n`:b\n<\ny",
+  ]
+
+  @Test("An anchor marker has the depth of the row it binds to", arguments: anchorMarkups)
+  func markerDepthIsItsRowDepth(_ markup: String) {
+    let page = MicronParser.parsePage(markup)
+    var checked = 0
+    for (index, node) in page.nodes.enumerated() {
+      guard case .anchor(let name) = node, let row = page.anchors[name] else { continue }
+      #expect(page.rowDepths[index] == page.rowDepths[row], "marker \(name) in \(page.nodes)")
+      checked += 1
+    }
+    #expect(checked > 0)
+  }
 }

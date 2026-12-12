@@ -33,7 +33,7 @@ This is part of the
 
 ## Status
 
-NomadNetSwift is **experimental**. It tracks Python NomadNet 1.5.1 and covers
+NomadNetSwift is **experimental**. It tracks Python NomadNet 1.5.2 and covers
 Micron markup, the browser, the node (`NNNode`), and the RRC client. The Python
 implementation is the authority on how NomadNet behaves. Where this port
 differs from it, the port is wrong. Unit tests cover about 83% of lines.

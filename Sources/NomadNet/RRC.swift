@@ -788,17 +788,17 @@ public final class RRCHub: @unchecked Sendable {
     }
     setStatus(.connecting, text: "Identified, sending HELLO")
 
-    helloTask?.cancel()
-    helloTask = Task { [weak self] in
-      guard let self = self else { return }
-      var attempts = 0
-      while !Task.isCancelled && !self.welcomed && attempts < 5 {
-        self.sendHello()
-        attempts += 1
-        try? await Task.sleep(nanoseconds: 3_000_000_000)
-      }
-      if !self.welcomed && !Task.isCancelled { self.welcomeTimedOut() }
-    }
+    replaceHelloTask(
+      Task { [weak self] in
+        guard let self = self else { return }
+        var attempts = 0
+        while !Task.isCancelled && !self.welcomed && attempts < 5 {
+          self.sendHello()
+          attempts += 1
+          try? await Task.sleep(nanoseconds: 3_000_000_000)
+        }
+        if !self.welcomed && !Task.isCancelled { self.welcomeTimedOut() }
+      })
   }
 
   internal func welcomeTimedOut() {
@@ -806,9 +806,17 @@ public final class RRCHub: @unchecked Sendable {
     teardownLink()
   }
 
+  /// Swaps in `task` and cancels the one it replaces, in one step, so no task is left running.
+  private func replaceHelloTask(_ task: Task<Void, Never>?) {
+    lock.withLock { () -> Task<Void, Never>? in
+      let old = helloTask
+      helloTask = task
+      return old
+    }?.cancel()
+  }
+
   private func onClosed() {
-    helloTask?.cancel()
-    helloTask = nil
+    replaceHelloTask(nil)
     let shouldReconnect = lock.withLock { () -> Bool in
       unsafeLink = nil
       unsafeWelcomed = false
@@ -2090,12 +2098,14 @@ public final class RRCManager: @unchecked Sendable {
 
   /// Reads hub settings from storage.
   public func load() {
-    guard !loaded, let path = storePath() else { return }
-    guard FileManager.default.fileExists(atPath: path.path) else {
+    guard let path = storePath() else { return }
+    // Test and set in one step, so concurrent callers load once.
+    let claimed = lock.withLock { () -> Bool in
+      guard !loaded else { return false }
       loaded = true
-      return
+      return true
     }
-    loaded = true
+    guard claimed, FileManager.default.fileExists(atPath: path.path) else { return }
     loading = true
     defer { loading = false }
     do {
