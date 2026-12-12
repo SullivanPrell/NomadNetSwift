@@ -5,6 +5,25 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+### NomadNet 1.5.2 parity
+
+NomadNetSwift now tracks NomadNet 1.5.2, up from 1.5.1. Neither change needs code:
+
+- A page served as a file resource reaches the browser as a file handle, which Python now reads
+  (`Browser.py:2064-2065`, commit `098f6c7`). ReticulumSwift delivers a file response as its
+  bytes, so the browser already receives the page.
+- The template defaults `required_stamp_cost = 20` and `propagation_cost = 23`
+  (`NomadNetworkApp.py:1385-1595`, commit `8404ce5`) belong to `NomadNetworkApp`, which isn't
+  ported.
+
+### Fixed
+
+- **Concurrent `RRCManager.load()` or `addHub` calls could add a hub twice.** `load` tested and
+  set `loaded` in separate steps, and `addHub` checked for a duplicate and appended under
+  separate lock acquisitions. Each is now one step.
+- **A hub's HELLO retry task could be left running.** Replacing it cancelled the old task and
+  stored the new one in separate steps; the swap is now one step.
+
 ## [2.3.0] - Swift 6 language mode
 
 ### Changed
