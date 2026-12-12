@@ -1948,8 +1948,16 @@ public final class RRCManager: @unchecked Sendable {
     }) {
       return existing
     }
-    let hub = RRCHub(manager: self, hubHash: hash, destName: destName, name: name)
-    lock.withLock { hubs.append(hub) }
+    let created = RRCHub(manager: self, hubHash: hash, destName: destName, name: name)
+    // Checked again under the append's lock: another caller may have added it meanwhile.
+    let hub = lock.withLock { () -> RRCHub in
+      if let existing = hubs.first(where: { $0.hubHash == hash && $0.destName == dn }) {
+        return existing
+      }
+      hubs.append(created)
+      return created
+    }
+    guard hub === created else { return hub }
     if !loading { save() }
     notifyChange(nil)
     return hub

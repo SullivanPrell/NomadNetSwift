@@ -22,6 +22,17 @@ import Testing
 @Suite("RRC hub settings load once")
 struct RRCLoadOnceTests {
 
+  @Test("Concurrent adds of one hub add it once")
+  func concurrentAddsAddOnce() {
+    for _ in 0..<50 {
+      let manager = RRCManager(identity: Identity())
+      DispatchQueue.concurrentPerform(iterations: 8) { _ in
+        _ = manager.addHub(hash: Data(repeating: 0x5A, count: 16))
+      }
+      #expect(manager.hubs.count == 1)
+    }
+  }
+
   @Test("Concurrent loads add each stored hub once")
   func concurrentLoadsAddEachHubOnce() throws {
     let dir = FileManager.default.temporaryDirectory

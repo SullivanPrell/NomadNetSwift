@@ -18,8 +18,9 @@ NomadNetSwift now tracks NomadNet 1.5.2, up from 1.5.1. Neither change needs cod
 
 ### Fixed
 
-- **Concurrent `RRCManager.load()` calls added every stored hub more than once.** `load` tested
-  and set `loaded` in separate steps. It now claims the load in one.
+- **Concurrent `RRCManager.load()` or `addHub` calls could add a hub twice.** `load` tested and
+  set `loaded` in separate steps, and `addHub` checked for a duplicate and appended under
+  separate lock acquisitions. Each is now one step.
 - **A hub's HELLO retry task could be left running.** Replacing it cancelled the old task and
   stored the new one in separate steps; the swap is now one step.
 
