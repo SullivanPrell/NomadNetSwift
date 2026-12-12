@@ -56,7 +56,9 @@ let browser = NomadNetBrowser(timeout: 15)
 browser.onPageLoaded = { ast, url in /* render the Micron AST */ }
 browser.onError      = { message, url in /* show the error */ }
 
-browser.navigate(to: NomadNetURL("<destination_hash>:/page/index.mu"))
+if let url = NomadNetURL.parse("<destination_hash>:/page/index.mu") {
+    browser.navigate(to: url)
+}
 browser.goBack(); browser.goForward(); browser.reload()
 ```
 
