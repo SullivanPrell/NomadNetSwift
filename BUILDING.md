@@ -4,7 +4,7 @@ NomadNetSwift is a standard Swift package. Build and test it with Swift Package 
 
 ## Prerequisites
 
-- Swift 6.0 or later (Xcode 16 or later)
+- Swift 6.2 or later (Xcode 26 or later)
 - macOS (for full platform support)
 
 ## Build commands
@@ -46,12 +46,10 @@ swift package reset
 
 ## Dependencies
 
-This package depends on `ReticulumSwift`, and by default looks for it in the sibling directory. Make sure the path in `Package.swift` is valid on your machine:
+This package depends on `ReticulumSwift`, which it resolves from the published GitHub release by default. To build against a ReticulumSwift checkout in the sibling directory instead, set `RETICULUM_LOCAL_DEPS`:
 
-```swift
-dependencies: [
-    .package(path: "../ReticulumSwift"),
-]
+```bash
+RETICULUM_LOCAL_DEPS=1 swift build
 ```
 
 ## Integration

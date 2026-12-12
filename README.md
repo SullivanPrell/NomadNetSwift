@@ -10,7 +10,7 @@
 
 A Swift port of [NomadNet](https://github.com/markqvist/NomadNet) (Nomad Network): pages and services carried over Reticulum, with end-to-end encryption and no central server.
 
-[![Platforms](https://img.shields.io/badge/platforms-iOS%2016%2B%20%7C%20macOS%2013%2B-blue)](#requirements)
+[![Platforms](https://img.shields.io/badge/platforms-iOS%2018%2B%20%7C%20macOS%2015%2B-blue)](#requirements)
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange)](https://swift.org)
 [![CI](https://github.com/SullivanPrell/NomadNetSwift/actions/workflows/ci.yml/badge.svg)](https://github.com/SullivanPrell/NomadNetSwift/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/badge/coverage-83%25-brightgreen)](#testing)
@@ -22,21 +22,21 @@ browse them by cryptographic address. It works over any Reticulum interface, inc
 LoRa and packet radio, and it needs no DNS.
 
 NomadNetSwift translates that into Swift: a Micron parser, a node that serves
-pages and files, a browser, an RRC (Reticulum Relay Chat) client, and a node directory. In the
+pages and files, a browser, and an RRC (Reticulum Relay Chat) client. In the
 interoperability suite, a Swift client browses a Python node and the reverse.
 
 This is part of the [ReticulumSwift stack](https://github.com/SullivanPrell/ReticulumSwift#the-reticulumswift-stack).
 
 ## Status
 
-NomadNetSwift is **experimental**. It tracks Python NomadNet 1.4.4 and covers Micron
+NomadNetSwift is **experimental**. It tracks Python NomadNet 1.5.1 and covers Micron
 markup, the browser, the node (`NNNode`), and the RRC client. The Python implementation is the authority on how NomadNet behaves.
 Where this port differs from it, the port is wrong. Unit tests cover about 83% of lines.
 
 ## Requirements
 
 - Swift 6.2+ (Xcode 26+), iOS 18+ / macOS 15+
-- Depends on [ReticulumSwift](https://github.com/SullivanPrell/ReticulumSwift) 1.23.0+
+- Depends on [ReticulumSwift](https://github.com/SullivanPrell/ReticulumSwift) 1.34.1+
 
 ## Installation
 
@@ -85,12 +85,11 @@ browser.navigate(to: url)            // goBack() / goForward() / reload() also a
 let ast = MicronParser.parse("`!bold`f normal `*italic`f")
 ```
 
-See [docs/USAGE.md](docs/USAGE.md) for Micron markup, serving files, RRC, and the
-node directory.
+See [docs/USAGE.md](docs/USAGE.md) for Micron markup, serving files, and RRC.
 
 ## Documentation
 
-- [docs/USAGE.md](docs/USAGE.md): Micron, nodes, browser, RRC, directory
+- [docs/USAGE.md](docs/USAGE.md): Micron, nodes, browser, RRC
 - [CONTRIBUTING.md](CONTRIBUTING.md): dev workflow and conventions
 
 ## Testing

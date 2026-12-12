@@ -333,7 +333,7 @@ with the Python reference.
   announce data, and link-peer tracking.
 - NomadNetBrowser: fetch and navigate content with page history
   (back / forward / reload) and `NomadNetURL` address parsing.
-- RRC: Remote Resource Calls for invoking remote services.
+- RRC: the Reticulum Relay Chat client, for chat rooms on RRC hubs.
 - NNDirectory: a directory of known nodes learned from announces.
 
 Covered by 470 unit tests (~83% line coverage). Built on ReticulumSwift 1.0.0.

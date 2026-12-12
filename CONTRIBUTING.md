@@ -24,7 +24,7 @@ cd NomadNetSwift
 swift test
 ```
 
-The package builds with Swift 6.0 and later (Xcode 16 or later), which also ships Swift
+The package builds with Swift 6.2 and later (Xcode 26 or later), which also ships Swift
 Testing.
 
 By default the package resolves ReticulumSwift from its published release. To

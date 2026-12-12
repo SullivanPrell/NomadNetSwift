@@ -6,7 +6,7 @@ NomadNetSwift is a Swift translation of the Python Nomad Network implementation,
 ## Tech stack
 | Layer | Technology | Version |
 |-------|-----------|---------|
-| Language | Swift | 5.9+ |
+| Language | Swift | 6.2+ |
 | Platforms | iOS / macOS | iOS 18+ / macOS 15+ |
 | Protocol | Reticulum | via ReticulumSwift |
 | Markup | Micron | Native Parser |

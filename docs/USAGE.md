@@ -1,8 +1,7 @@
 # Using NomadNetSwift
 
 NomadNetSwift has four parts: the Micron markup engine, a node that serves
-pages and files, a browser that fetches them, and RRC / the node
-directory. All run on a ReticulumSwift stack.
+pages and files, a browser that fetches them, and the RRC chat client. All run on a ReticulumSwift stack.
 
 ## Micron markup
 
