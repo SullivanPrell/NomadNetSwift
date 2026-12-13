@@ -5,6 +5,8 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+## [2.3.1] - RRC load guard and NomadNet 1.5.2
+
 ### NomadNet 1.5.2 parity
 
 NomadNetSwift now tracks NomadNet 1.5.2, up from 1.5.1. Neither change needs code:
