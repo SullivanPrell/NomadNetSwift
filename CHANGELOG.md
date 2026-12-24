@@ -5,6 +5,10 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+### Changed
+
+- Hashes in URLs, file names and RRC logs use ReticulumSwift's `Data.hexString`.
+
 ## [2.3.1] - RRC load guard and NomadNet 1.5.2
 
 ### NomadNet 1.5.2 parity

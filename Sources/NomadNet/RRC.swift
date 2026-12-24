@@ -16,7 +16,7 @@ import ReticulumSwift
 
 extension Data {
   /// Lowercase hexadecimal representation (matches Python's `bytes.hex()`).
-  var hex: String { map { String(format: "%02x", $0) }.joined() }
+  var hex: String { hexString }
 }
 
 extension NSLock {
