@@ -50,9 +50,6 @@ private struct ParseState: Sendable {
   var alignment: MicronAlignment = .left
   var defaultAlignment: MicronAlignment = .left
 
-  // Radio button groups (name → existing group tag)
-  var radioGroups: [String: Int] = [:]
-
   // Anchor names declared but not yet bound to a produced row
   // (MicronParser.py "pending_anchors", bound at :126-131).
   // `headingSlug` entries come from MicronParser.py:308-310 and bind to the
