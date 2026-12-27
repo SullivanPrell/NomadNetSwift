@@ -5,6 +5,8 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+## [2.3.2] - RRC on slow links
+
 ### Changed
 
 - Hashes in URLs, file names and RRC logs use ReticulumSwift's `Data.hexString`.
