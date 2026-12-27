@@ -36,20 +36,15 @@ RETICULUM_LOCAL_DEPS=1 swift test
 
 ## Where things live
 
-| Component | File |
-|-----------|------|
-| Micron markup engine | `Sources/NomadNet/MicronParser.swift` |
-| Node (server) | `Sources/NomadNet/NNNode.swift` |
-| Browser (client) | `Sources/NomadNet/NomadNetBrowser.swift` |
-| URL parsing | `Sources/NomadNet/NomadNetURL.swift` |
-| Page history | `Sources/NomadNet/PageHistory.swift` |
+The [architecture guide](Sources/NomadNet/NomadNet.docc/Architecture.md) has the source
+map and lists where to make common changes.
 
 ## Conventions
 
 - Standard Swift PascalCase for types, camelCase for members.
 - Every major component has a `[Component]Tests.swift`.
 - New behavior must align with the Python reference and ship with tests.
-- Tests are XCTest, not swift-testing.
+- New tests can use XCTest or Swift Testing. Match the file you add to.
 - Style: [Google Swift Style Guide](https://google.github.io/swift/).
 
 ## Style checks

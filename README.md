@@ -92,11 +92,18 @@ if let url = NomadNetURL.parse("<destination_hash>:/page/index.mu") {
 let ast = MicronParser.parse("`!bold`f normal `*italic`f")
 ```
 
-See [docs/USAGE.md](docs/USAGE.md) for Micron markup, serving files, and RRC.
+The [usage guide](Sources/NomadNet/NomadNet.docc/Usage.md) covers Micron markup,
+serving files, and RRC.
 
 ## Documentation
 
-- [docs/USAGE.md](docs/USAGE.md): Micron, nodes, browser, RRC
+The code wiki is a DocC catalog. Read it on GitHub, or run `make docs` and open
+`.build/docs/NomadNet.doccarchive` in Xcode to browse it with the API reference.
+
+- [Usage](Sources/NomadNet/NomadNet.docc/Usage.md): Micron, nodes, browser, RRC
+- [Micron markup](Sources/NomadNet/NomadNet.docc/Micron.md): the commands
+- [Architecture](Sources/NomadNet/NomadNet.docc/Architecture.md): source map,
+  locks, and where to make a change
 - [CONTRIBUTING.md](CONTRIBUTING.md): development workflow and conventions
 
 ## Run the tests
