@@ -788,17 +788,24 @@ public final class RRCHub: @unchecked Sendable {
     }
     setStatus(.connecting, text: "Identified, sending HELLO")
 
-    replaceHelloTask(
-      Task { [weak self] in
-        guard let self = self else { return }
-        var attempts = 0
-        while !Task.isCancelled && !self.welcomed && attempts < 5 {
-          self.sendHello()
-          attempts += 1
-          try? await Task.sleep(nanoseconds: 3_000_000_000)
-        }
-        if !self.welcomed && !Task.isCancelled { self.welcomeTimedOut() }
-      })
+    replaceHelloTask(Task { [weak self] in await self?.helloLoop() })
+  }
+
+  /// Sends HELLO up to five times, then gives up on WELCOME (`RRC.py:458-476`).
+  internal func helloLoop() async {
+    var attempts = 0
+    while !Task.isCancelled && !welcomed && attempts < 5 {
+      guard let link = lock.withLock({ unsafeLink }), link.status == .active else { return }
+      sendHello()
+      attempts += 1
+      try? await Task.sleep(for: .seconds(Self.helloWait(rtt: link.rtt)))
+    }
+    if !welcomed && !Task.isCancelled { welcomeTimedOut() }
+  }
+
+  /// Seconds to wait for WELCOME after each HELLO (`RRC.py:470`).
+  internal static func helloWait(rtt: TimeInterval?) -> TimeInterval {
+    max(3, (rtt ?? 0) * Link.trafficTimeoutFactor)
   }
 
   internal func welcomeTimedOut() {

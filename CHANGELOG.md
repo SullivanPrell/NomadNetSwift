@@ -9,6 +9,14 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 - Hashes in URLs, file names and RRC logs use ReticulumSwift's `Data.hexString`.
 
+### Fixed
+
+- **An RRC hub on a slow link could fail with `WELCOME timeout` too early.** The wait after each
+  of the five HELLOs was always 3 seconds. It's now six times the link's round-trip time, with a
+  minimum of 3 seconds, as in Python (`RRC.py:470`).
+- **The HELLO loop kept sending on a link that wasn't active, then tore it down.** It now stops
+  without a HELLO or a timeout (`RRC.py:461-464`).
+
 ## [2.3.1] - RRC load guard and NomadNet 1.5.2
 
 ### NomadNet 1.5.2 parity
