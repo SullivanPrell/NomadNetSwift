@@ -4,11 +4,11 @@ Parse Micron, serve pages, browse a node, and join a chat room.
 
 ## Micron markup
 
-Micron is NomadNet's terminal-oriented markup. Parse it to an AST of `MicronNode`
-values that your UI renders:
+Micron is NomadNet's terminal-oriented markup. Parse it to a
+`MicronPage`, whose `nodes` your UI renders:
 
 ```swift
-let ast = MicronParser.parse("`F00f`!Heading``\nBody text.")
+let page = MicronParser.parsePage("`F00f`!Heading``\nBody text.")
 ```
 
 <doc:Micron> lists the commands.

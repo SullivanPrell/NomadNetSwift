@@ -63,11 +63,11 @@ public enum NomadNetUtil: Sendable {
     // Additional regular expression passes matching Python's post-processing
     let opts = String.CompareOptions.regularExpression
 
-    // Variation Selectors (U+FE00–U+FE0F)
+    // Variation Selectors (U+FE00 to U+FE0F)
     t = t.replacingOccurrences(of: "[\u{FE00}-\u{FE0F}]", with: "", options: opts)
-    // Variation Selectors Supplement (U+E0100–U+E01EF)
+    // Variation Selectors Supplement (U+E0100 to U+E01EF)
     t = t.replacingOccurrences(of: "[\u{E0100}-\u{E01EF}]", with: "", options: opts)
-    // Emoji modifier fitzpatrick (skin tones, U+1F3FB–U+1F3FF)
+    // Emoji modifier fitzpatrick (skin tones, U+1F3FB to U+1F3FF)
     t = t.replacingOccurrences(of: "[\u{1F3FB}-\u{1F3FF}]", with: "", options: opts)
     // ZWJ / ZWNJ (already stripped in the scalar pass above as Cf, but kept for clarity)
     t = t.replacingOccurrences(of: "[\u{200D}\u{200C}]", with: "", options: opts)

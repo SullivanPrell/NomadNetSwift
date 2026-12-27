@@ -232,8 +232,8 @@ public struct MicronParser: Sendable {
       let line = Array(rawLine)
       let produced: [MicronNode]
       if line.isEmpty {
-        // Python renders empty lines as urwid.Text("")—a produced
-        // row, so pending anchors bind to it (MicronParser.py:120-131).
+        // Python renders empty lines as urwid.Text(""), a produced row, so
+        // pending anchors bind to it (MicronParser.py:120-131).
         produced = [.emptyLine]
       } else {
         produced = parseLine(line, state: &state)
@@ -521,7 +521,7 @@ public struct MicronParser: Sendable {
     var escape = preEscape
     var i = 0
 
-    // Helper—flush the current text accumulator into a span
+    // Helper: flush the current text accumulator into a span
     func flushPart() {
       if !part.isEmpty {
         output.append(.text(String(part), style: state.currentStyle()))
@@ -747,9 +747,9 @@ public struct MicronParser: Sendable {
 
   /// Parse a link after the opening `[`.
   ///
-  /// Format: `label\`url\`fields]`—returns (link, charactersConsumed). The link is `nil`
-  /// when the markup has an empty URL or more than three parts, which Python consumes
-  /// without output (MicronParser.py:1056-1074).
+  /// Format: `label\`url\`fields]`: returns (link, charactersConsumed). The link is
+  /// `nil` when the markup has an empty URL or more than three parts, which Python
+  /// consumes without output (MicronParser.py:1056-1074).
   private static func parseLink(
     line: [Unicode.Scalar],
     afterBracket: Int,
@@ -795,7 +795,7 @@ public struct MicronParser: Sendable {
 
   /// Parse a form field after the opening `<`.
   ///
-  /// Format: `flags|name\`data>`—returns (field, charactersConsumed).
+  /// Format: `flags|name\`data>`: returns (field, charactersConsumed).
   private static func parseField(
     line: [Unicode.Scalar],
     afterBracket: Int,

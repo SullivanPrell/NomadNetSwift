@@ -71,7 +71,8 @@ public enum RRC: Sendable {
 
   // The members below are the reference's own map-key names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
-  /// Integer CBOR map keys—K_V, K_T, K_ID, K_TS, K_SRC, K_ROOM, K_BODY, K_NICK.
+  /// Integer CBOR map keys: K_V, K_T, K_ID, K_TS, K_SRC, K_ROOM, K_BODY,
+  /// K_NICK.
   public enum Key: Sendable {
     public static let version: Int = 0
     public static let type: Int = 1
@@ -85,7 +86,7 @@ public enum RRC: Sendable {
 
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
-  /// HELLO body indices—B_HELLO_NAME, B_HELLO_VER, B_HELLO_CAPS.
+  /// HELLO body indices: B_HELLO_NAME, B_HELLO_VER, B_HELLO_CAPS.
   public enum HelloField: Sendable {
     public static let name: Int = 0
     public static let ver: Int = 1
@@ -94,7 +95,8 @@ public enum RRC: Sendable {
 
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
-  /// WELCOME body indices—B_WELCOME_HUB, B_WELCOME_VER, B_WELCOME_CAPS, B_WELCOME_LIMITS.
+  /// WELCOME body indices: B_WELCOME_HUB, B_WELCOME_VER, B_WELCOME_CAPS,
+  /// B_WELCOME_LIMITS.
   public enum WelcomeField: Sendable {
     public static let hub: Int = 0
     public static let ver: Int = 1
@@ -104,7 +106,7 @@ public enum RRC: Sendable {
 
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
-  /// Capability flag indices—CAP_RESOURCE_ENVELOPE, CAP_ACTION.
+  /// Capability flag indices: CAP_RESOURCE_ENVELOPE, CAP_ACTION.
   public enum Cap: Sendable {
     public static let resourceEnvelope: Int = 0
     public static let action: Int = 1
@@ -112,7 +114,8 @@ public enum RRC: Sendable {
 
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
-  /// Indices into the WELCOME limits dict—L_MAX_NICK_BYTES, …, L_RATE_LIMIT_MSGS_PER_MINUTE.
+  /// Indices into the WELCOME limits dict: L_MAX_NICK_BYTES, …,
+  /// L_RATE_LIMIT_MSGS_PER_MINUTE.
   public enum LimitField: Sendable {
     public static let maxNickBytes: Int = 0
     public static let maxRoomNameBytes: Int = 1
@@ -123,7 +126,7 @@ public enum RRC: Sendable {
 
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
-  /// Indices into T_RESOURCE_ENVELOPE body—B_RES_ID, …, B_RES_ENCODING.
+  /// Indices into T_RESOURCE_ENVELOPE body: B_RES_ID, …, B_RES_ENCODING.
   public enum ResField: Sendable {
     public static let id: Int = 0
     public static let kind: Int = 1
@@ -134,7 +137,7 @@ public enum RRC: Sendable {
 
   // The members below are the reference's own field names.
   // swift-format-ignore: AllPublicDeclarationsHaveDocumentation
-  /// Resource kind strings—RES_KIND_NOTICE, RES_KIND_MOTD, RES_KIND_BLOB.
+  /// Resource kind strings: RES_KIND_NOTICE, RES_KIND_MOTD, RES_KIND_BLOB.
   public enum ResKind: Sendable {
     public static let notice: String = "notice"
     public static let motd: String = "motd"
@@ -608,7 +611,7 @@ public final class RRCHub: @unchecked Sendable {
   }
 
   /// Snapshot the joined-rooms set under the hub lock (callers on other threads
-  /// must not iterate `rooms` directly—packet handlers mutate it).
+  /// must not iterate `rooms` directly, because packet handlers mutate it).
   internal func snapshotRooms() -> [String] {
     lock.withLock { Array(unsafeRooms) }
   }
@@ -1076,9 +1079,9 @@ public final class RRCHub: @unchecked Sendable {
       for (k, v) in bodyPairs {
         if case .uint(let u) = k, let key = Int(exactly: u) { body[key] = v }
       }
-      // Assign the hub metadata/limits under the lock—they are readable
-      // from other threads (UI). Building the local caps/lims dicts inside
-      // the lock is fine (no callouts).
+      // Assign the hub metadata/limits under the lock, because they are
+      // readable from other threads (UI). Building the local caps/lims dicts
+      // inside the lock is fine (no callouts).
       lock.withLock {
         if case .text(let n) = body[RRC.WelcomeField.hub] {
           unsafeHubName = NomadNetUtil.stripModifiers(n)  // RRC.py:1006
@@ -1443,8 +1446,8 @@ public final class RRCHub: @unchecked Sendable {
     }()
     lock.withLock {
       // Sweep expired expectations on insert too (not only in
-      // resourceConcluded)—a peer sending envelopes that never conclude
-      // would otherwise grow this dictionary without bound.
+      // resourceConcluded). A peer sending envelopes that never conclude would
+      // otherwise grow this dictionary without bound.
       let now = Date()
       for (k, v) in resourceExpectations where v.expires < now { resourceExpectations[k] = nil }
       resourceExpectations[rid] = ResourceExpectation(
@@ -1490,7 +1493,7 @@ public final class RRCHub: @unchecked Sendable {
     // Only notice/MOTD payloads carry text that is acted on; blobs are ignored.
     guard kind == RRC.ResKind.notice || kind == RRC.ResKind.motd else { return }
 
-    // Decode as UTF-8 (lossy—mirrors Python decode(errors="replace")). Resource
+    // Decode as UTF-8 (lossy, as in Python's decode(errors="replace")). Resource
     // envelopes use utf-8; unknown encodings fall back to the same lossy decode.
     let text = String(decoding: payload, as: UTF8.self)
 
@@ -1525,7 +1528,8 @@ public final class RRCHub: @unchecked Sendable {
       }
     }
     // Fire the message callback OUTSIDE the hub lock (it invokes the app's
-    // onMessageCallback, which may re-enter the hub—non-recursive lock).
+    // onMessageCallback, which may re-enter the hub, whose lock is
+    // non-recursive).
     manager?.notifyMessages(hub: self, msg: msg)
     appendHistory(room: room, msg: msg)
     cleanHistory()
@@ -1869,7 +1873,7 @@ public final class RRCManager: @unchecked Sendable {
   /// acceptance. Mirrors Python `rrc_max_accepted_resource_size` (default 256 KiB).
   public var maxAcceptedResourceSize: Int = RRCHub.defaultMaxAcceptedResourceSize
 
-  // Optional production app protocol—provides identity + storage
+  // Optional production app protocol: provides identity + storage
   /// Owning application, supplying identity and storage.
   public weak var app: NomadNetworkAppProtocol?
 
@@ -1908,7 +1912,7 @@ public final class RRCManager: @unchecked Sendable {
 
   // MARK: Init
 
-  /// Production init—supply an app conforming to `NomadNetworkAppProtocol`.
+  /// Production init: supply an app conforming to `NomadNetworkAppProtocol`.
   public init(app: NomadNetworkAppProtocol? = nil) {
     self.app = app
     identityOverride = nil
@@ -1916,7 +1920,7 @@ public final class RRCManager: @unchecked Sendable {
     nicknameOverride = nil
   }
 
-  /// Test-friendly init—supply identity / storagePath / nickname directly.
+  /// Test-friendly init: supply identity / storagePath / nickname directly.
   public init(identity: Identity, storagePath: URL? = nil, nickname: String? = nil) {
     app = nil
     identityOverride = identity

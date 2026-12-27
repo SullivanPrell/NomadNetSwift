@@ -15,9 +15,9 @@ import ReticulumSwift
 
 /// A pending or completed NomadNet page request.
 ///
-/// Carries the target URL, any form field values, and the wall-clock
-/// time at which the request was created—matching the Python browser's
-/// tracking of `destination_hash`, `path`, and `request_data`.
+/// Carries the target URL, any form field values, and the wall-clock time at
+/// which the request was created, matching the Python browser's tracking of
+/// `destination_hash`, `path`, and `request_data`.
 public struct PageRequest: Sendable {
 
   /// The URL being requested.
@@ -93,10 +93,10 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Parameters: error description, the URL that failed.
   public var onError: ((String, NomadNetURL) -> Void)?
 
-  /// The most recently loaded page—the Swift equivalent of the Python
-  /// browser retaining `page_background_color` / `page_foreground_color`
-  /// (Browser.py:1824-1844) and `attr_maps.anchors` (Browser.py:325-326)
-  /// after a load. `nil` until a page has been handled.
+  /// The most recently loaded page: the Swift equivalent of the Python browser
+  /// retaining `page_background_color` / `page_foreground_color`
+  /// (Browser.py:1824-1844) and `attr_maps.anchors` (Browser.py:325-326) after
+  /// a load. `nil` until a page has been handled.
   public private(set) var currentPage: MicronPage?
 
   // MARK: - Initialiser
@@ -150,9 +150,9 @@ open class NomadNetBrowser: @unchecked Sendable {
 
   /// Perform the actual page request.
   ///
-  /// The base implementation does nothing—it is an override point for
-  /// production subclasses that wire in real `Link` + `Transport`.
-  /// Unit tests exercise all surrounding logic without overriding this.
+  /// The base implementation does nothing: it is an override point for
+  /// production subclasses that wire in real `Link` + `Transport`. Unit tests
+  /// exercise all surrounding logic without overriding this.
   ///
   /// URL variables (the `a=1|b=2` tail of a link target) travel on `url`;
   /// combine them with the form `fields` when building the request body.
@@ -195,8 +195,8 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// a NomadNet node.
   ///
   /// The Python browser sends a `dict` (its `request_data`) with keys prefixed:
-  /// - `field_<name>`—for widget/form field values
-  /// - `var_<name>`—for URL variable substitutions (the `a=1|b=2` tail)
+  /// - `field_<name>`: for widget/form field values
+  /// - `var_<name>`: for URL variable substitutions (the `a=1|b=2` tail)
   ///
   /// Keys are emitted in a deterministic order (fields then variables, each
   /// sorted by name). Pass two empty maps to get `nil` back (signals "no
@@ -240,7 +240,7 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Keys are emitted deterministically: fields, then variables, each sorted.
   ///
   /// - Returns: a `.map` `MsgPack.Value`, or `nil` if both maps are empty
-  ///   (signalling "no request body"—pass `.nil` / omit data for a plain GET).
+  ///   (signalling "no request body"; pass `.nil` / omit data for a plain GET).
   public static func encodeValue(
     fields: [String: String],
     variables: [String: String]
@@ -260,9 +260,9 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Detect whether response bytes are page content (valid UTF-8 / Micron)
   /// rather than raw binary (file download, image, etc.).
   ///
-  /// The Python browser simply calls `.decode("utf-8")` on the response
-  /// and renders it; if decoding fails it falls through to file handling.
-  /// This port mirrors that: valid UTF-8 → page content; invalid → binary.
+  /// The Python browser calls `.decode("utf-8")` on the response and renders
+  /// it; if decoding fails it falls through to file handling. This port mirrors
+  /// that: valid UTF-8 → page content; invalid → binary.
   ///
   /// - Parameter data: Raw response bytes.
   /// - Returns: `true` if the data appears to be UTF-8 page content.

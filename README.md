@@ -89,7 +89,7 @@ if let url = NomadNetURL.parse("<destination_hash>:/page/index.mu") {
 ### Parse Micron directly
 
 ```swift
-let ast = MicronParser.parse("`!bold`f normal `*italic`f")
+let page = MicronParser.parsePage("`!bold`f normal `*italic`f")
 ```
 
 The [usage guide](Sources/NomadNet/NomadNet.docc/Usage.md) covers Micron markup,

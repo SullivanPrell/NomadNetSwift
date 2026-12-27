@@ -13,8 +13,8 @@ browsing must match the reference.
 - Cite the reference. NomadNetSwift is a translation of the Python implementation, not
   a clean-room one. When a change ports Python behavior, its doc comment names the
   Python file and function it translates.
-- If a tool generated part of a change, say so in the pull request and add a `Co-Authored-By` trailer. The pull request's author
-  answers for all of it.
+- If a tool generated part of a change, say so in the pull request and add a
+  `Co-Authored-By` trailer. The pull request's author answers for all of it.
 
 ## Setup
 
@@ -66,4 +66,5 @@ git status --porcelain | awk '{print $NF}' | grep '\.swift$' \
 ## Submitting changes
 
 Branch from `main`, keep commits focused, ensure `swift test` is green, note any
-interop implications. Contributions are licensed under the [GNU General Public License, version 3](LICENSE).
+interop implications. Contributions are licensed under the
+[GNU General Public License, version 3](LICENSE).

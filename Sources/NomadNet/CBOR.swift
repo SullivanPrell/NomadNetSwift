@@ -15,13 +15,13 @@ import Foundation
 /// Minimal CBOR (RFC 7049) encoder and decoder for the types used by the RRC protocol.
 ///
 /// Supported types:
-/// - `uint`—unsigned integer (0 … UInt64.max)
-/// - `bytes`—byte string
-/// - `text`—UTF-8 text string
-/// - `array`—heterogeneous array
-/// - `map`—ordered map of (Value, Value) pairs
-/// - `bool`—true / false
-/// - `null`—null
+/// - `uint`: unsigned integer (0 … UInt64.max)
+/// - `bytes`: byte string
+/// - `text`: UTF-8 text string
+/// - `array`: heterogeneous array
+/// - `map`: ordered map of (Value, Value) pairs
+/// - `bool`: true / false
+/// - `null`: null
 ///
 /// Corresponds to the `cbor_py` library used by NomadNet (`nomadnet/vendor/cbor.py`).
 public enum CBOR: Sendable {
