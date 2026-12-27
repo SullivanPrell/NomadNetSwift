@@ -9,6 +9,7 @@
 //===----------------------------------------------------------------------===//
 
 import Foundation
+import ReticulumSwift
 
 /// A parsed NomadNet URL.
 ///
@@ -172,9 +173,5 @@ extension Data {
       index = nextIndex
     }
     self = data
-  }
-
-  fileprivate var hexString: String {
-    map { String(format: "%02x", $0) }.joined()
   }
 }
