@@ -50,6 +50,22 @@ private func makeHub(rooms: [String] = [], storagePath: URL? = nil) -> RRCHub {
   return h
 }
 
+/// Hands each packet to the interface it is paired with.
+private final class LoopbackInterface: Interface, @unchecked Sendable {
+  let name: String
+  var bitrate = 0
+  var isOnline = true
+  weak var paired: LoopbackInterface?
+  var inboundHandler: (@Sendable (Packet, any Interface) -> Void)?
+  init(name: String) { self.name = name }
+  func start() throws {}
+  func stop() {}
+  func send(_ packet: Packet) throws {
+    let copy = try Packet.unpack(packet.pack())
+    if let paired { paired.inboundHandler?(copy, paired) }
+  }
+}
+
 /// The link lifecycle: teardown fires `onClosed` synchronously, which takes the hub lock.
 final class RRCLinkLifecycleTests: XCTestCase {
 
@@ -104,6 +120,61 @@ final class RRCLinkLifecycleTests: XCTestCase {
     XCTAssertEqual(link.status, .closed)
     Thread.sleep(forTimeInterval: 0.2)
     XCTAssertEqual(sent.withLock { $0 }, 0)
+  }
+
+  /// `RRC.py:470`: each HELLO waits `max(3.0, (rtt or 0) * traffic_timeout_factor)`.
+  func testHelloWaitScalesWithRTT() {
+    XCTAssertEqual(RRCHub.helloWait(rtt: nil), 3)
+    XCTAssertEqual(RRCHub.helloWait(rtt: 0.25), 3)
+    XCTAssertEqual(RRCHub.helloWait(rtt: 0.5), 3)
+    XCTAssertEqual(RRCHub.helloWait(rtt: 4), 24)
+  }
+
+  /// `RRC.py:461-464`: the loop returns without a HELLO or a timeout when the link isn't active.
+  func testHelloLoopStopsWhenLinkIsNotActive() async throws {
+    let (hub, link) = try hubWithPendingLink()
+    let sent = Mutex(0)
+    hub.sendHook = { _ in sent.withLock { $0 += 1 } }
+    await hub.helloLoop()
+    XCTAssertEqual(sent.withLock { $0 }, 0)
+    XCTAssertEqual(link.status, .pending)
+  }
+
+  /// An active link gets its HELLO, under the status text RetiOS matches exactly.
+  func testActiveLinkSendsHello() throws {
+    let directory = FileManager.default.temporaryDirectory
+      .appendingPathComponent("rrc-link-\(UUID().uuidString)")
+    addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+    let app = App(storagePath: directory)
+    addTeardownBlock { _ = app }
+    let near = app.reticulum.transport
+    let far = Transport()
+    near.stamps.alwaysStampLRs = false
+    far.stamps.lrEnforced = false
+    let hubIdentity = Identity()
+    let dest = try Destination(
+      identity: hubIdentity, direction: .in, kind: .single, appName: "rrc", aspects: ["hub"])
+    far.ownerIdentity = hubIdentity
+    far.register(destination: dest)
+    let nearEnd = LoopbackInterface(name: "near")
+    let farEnd = LoopbackInterface(name: "far")
+    nearEnd.paired = farEnd
+    farEnd.paired = nearEnd
+    near.register(interface: nearEnd)
+    far.register(interface: farEnd)
+    let established = expectation(description: "link established")
+    near.onLinkEstablished = { _ in established.fulfill() }
+    let link = try Link.initiate(destination: dest, transport: near)
+    wait(for: [established], timeout: 5)
+
+    let hub = RRCManager(app: app).addHub(hash: dest.hash)
+    let hello = expectation(description: "HELLO sent")
+    hub.sendHook = { _ in hello.fulfill() }
+    hub.adoptLink(link)
+    hub.onEstablished()
+    wait(for: [hello], timeout: 2)
+    XCTAssertEqual(hub.statusText, "Identified, sending HELLO")
+    hub.disconnect()
   }
 
   /// `RRC.py:417`: the hub destination is built from `dest_name`, not a fixed `rrc.hub`.
