@@ -5,6 +5,11 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+### Added
+
+- A code wiki, built from DocC: `make docs`. The usage guide is now an article in
+  `Sources/NomadNet/NomadNet.docc`.
+
 ## [2.3.2] - RRC on slow links
 
 ### Changed
