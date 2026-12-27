@@ -12,7 +12,7 @@
 
 import Foundation
 
-// Spellings public in 1.2.0, kept so 1.x stays source-compatible. Remove in 2.0.0.
+// Deprecated spellings, kept so existing callers compile. Remove at the next major release.
 
 extension RRCHub {
   /// Deprecated spelling of ``onPacket(_:)``.

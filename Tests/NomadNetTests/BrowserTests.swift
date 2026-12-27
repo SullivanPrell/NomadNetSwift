@@ -510,21 +510,18 @@ final class FieldEncodingTests: XCTestCase {
     XCTAssertEqual(viaConvenience, viaCombined)
   }
 
-  // MARK: - encodeValue(fields:variables:)  (bug 008 fix)
+  // MARK: - encodeValue(fields:variables:)
 
-  // The INLINE-map encoder is the correct way to submit fields to a NomadNet node:
-  // it returns a `.map` MsgPack.Value to embed via `Link.request(path:, nativeValue:)`,
-  // so a Python node reads it as a dict. `encode(...) -> Data` + `Link.request(data:)`
-  // double-packs (the Data is re-wrapped as a msgpack `.bytes`) and the node drops the
-  // fields—see swift_devel/bugs/008.
+  // Fields go to a NomadNet node as an inline map: `encodeValue` returns a `.map` for
+  // `Link.request(path:, nativeValue:)`, which a Python node reads as a dict. Passing `encode(...)`
+  // through `Link.request(data:)` packs the map twice, and the node drops the fields.
 
   func testEncodeValueEmptyIsNil() {
     XCTAssertNil(NomadNetBrowser.encodeValue(fields: [:], variables: [:]))
   }
 
   func testEncodeValueReturnsInlineMapNotBytes() {
-    // The crux of the fix: the value must be a `.map` (inline), NOT `.bytes`
-    // (already-packed). A `.bytes` here is exactly the double-pack bug.
+    // The value must be an inline `.map`. A `.bytes` here means the map was packed twice.
     guard
       let value = NomadNetBrowser.encodeValue(
         fields: ["name": "alice"], variables: ["city": "NYC"]

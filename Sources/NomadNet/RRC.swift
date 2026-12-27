@@ -710,10 +710,9 @@ public final class RRCHub: @unchecked Sendable {
       return
     }
 
-    // Request path if unknown. Wait up to 20 seconds—path resolution over a real
-    // multi-hop mesh (public transport backbone) can take well over the old 5 seconds,
-    // and it must not be shorter than the identity-recall wait just below it, or
-    // a slow-mesh connect fails with a misleading "Hub identity unknown".
+    // Request the path if it's unknown. Resolution across a multi-hop mesh can take well over 5
+    // seconds. This wait must also be at least as long as the identity-recall wait below, or a slow
+    // connect fails with a misleading "Hub identity unknown".
     if !transport.hasPath(to: hubHash) {
       try? transport.requestPath(for: hubHash)
       for _ in 0..<200 {
@@ -1467,11 +1466,9 @@ public final class RRCHub: @unchecked Sendable {
 
   /// Handle a concluded hub→client resource transfer.
   ///
-  /// Matches the assembled payload
-  /// to a previously advertised `ResourceExpectation` (by exact size), verifies the
-  /// optional sha256, decodes the text, and routes MOTD / `/who` / `/list` notices
-  /// through the same parser as the packet path. Mirrors Python
-  /// `RRCHub._resource_concluded` (commit f07a035).
+  /// Matches the assembled payload to an advertised `ResourceExpectation` by exact size, verifies
+  /// the optional sha256, decodes the text, and routes MOTD, `/who` and `/list` notices through the
+  /// same parser as the packet path. Mirrors Python `RRCHub._resource_concluded`.
   internal func resourceConcluded(payload: Data) {
     let now = Date()
     let matched: ResourceExpectation? = lock.withLock {
@@ -1783,7 +1780,7 @@ public final class RRCHub: @unchecked Sendable {
     manager?.notifyChange(self)  // outside the lock (may re-enter the hub)
   }
 
-  // MARK: - History behaviour helpers (Phase 22)
+  // MARK: - History behavior helpers
 
   /// Maximum in-memory messages per room (nil = no cap).
   ///

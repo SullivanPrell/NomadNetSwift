@@ -207,7 +207,7 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// - Returns: msgpack-encoded `Data`, or `nil` if both maps are empty.
   @available(
     *, deprecated,
-    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this (bugs/008)"
+    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this"
   )
   public static func encode(fields: [String: String], variables: [String: String]) -> Data? {
     encodeValue(fields: fields, variables: variables).map { MsgPack.encode($0) }
@@ -221,7 +221,7 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// - Returns: msgpack-encoded `Data`, or `nil` if `fields` is empty.
   @available(
     *, deprecated,
-    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this (bugs/008)"
+    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this"
   )
   public static func encodeFields(_ fields: [String: String]) -> Data? {
     encode(fields: fields, variables: [:])
@@ -230,20 +230,16 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Build the request data as an INLINE msgpack map (`field_*`/`var_*` → value),
   /// for submission via `Link.request(path:, nativeValue:)`.
   ///
-  /// This is the **correct** way to submit form fields / URL variables to a
-  /// NomadNet node. `Link.request` packs the request as
-  /// `msgpack([timestamp, pathHash, data])`, embedding `nativeValue` *inline*—so
-  /// a Python node (the reference `Node.py`) reads it as a `dict` and processes
-  /// the `field_*`/`var_*` keys.
+  /// This is the way to submit form fields and URL variables to a NomadNet node. `Link.request`
+  /// packs the request as `msgpack([timestamp, pathHash, data])` and embeds `nativeValue` inline,
+  /// so a Python node (`Node.py`) reads it as a `dict` and handles the `field_*`/`var_*` keys.
   ///
-  /// Do NOT use ``encode(fields:variables:)`` + `Link.request(path:, data:)` for
-  /// this: `encode` returns *already-msgpacked* `Data`, and the `data:` overload
-  /// re-wraps it as a msgpack `.bytes` value—double-packing it, so a Python node
-  /// sees `bytes` instead of a `dict` and silently drops every field. (See
-  /// swift_devel/bugs/008.) The deprecated `encode`/`encodeFields` `Data` APIs are
-  /// `MsgPack.encode` of this value, for a custom host that expects a pre-packed blob.
+  /// Don't send the result of ``encode(fields:variables:)`` through `Link.request(path:, data:)`.
+  /// `encode` returns `Data` that is already msgpack, and the `data:` overload wraps it again as a
+  /// msgpack `.bytes` value, so a Python node sees `bytes` and drops every field. `encode` and
+  /// `encodeFields` are for a custom host that expects a pre-packed blob.
   ///
-  /// Keys are emitted deterministically (fields then variables, each sorted).
+  /// Keys are emitted deterministically: fields, then variables, each sorted.
   ///
   /// - Returns: a `.map` `MsgPack.Value`, or `nil` if both maps are empty
   ///   (signalling "no request body"—pass `.nil` / omit data for a plain GET).

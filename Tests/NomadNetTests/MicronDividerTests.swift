@@ -15,10 +15,9 @@ import Testing
 
 /// The fill character of a Micron divider, against NomadNet 1.4.4.
 ///
-/// NomadNet 1.4.4 keeps a divider's fill character only when urwid renders it in one terminal
-/// cell, and otherwise draws `─` (`MicronParser.py:603-613`). Each expected fill was read from
-/// NomadNet 1.4.4's parser on urwid 4.2.4 and wcwidth 0.9.1, which `make deps` in
-/// reticulum-interop installs.
+/// NomadNet 1.4.4 keeps a divider's fill character only when urwid renders it in one terminal cell,
+/// and otherwise draws `─` (`MicronParser.py:603-613`). Each expected fill was read from NomadNet
+/// 1.4.4's parser on urwid 4.2.4 and wcwidth 0.9.1.
 @Suite("Micron divider fill character")
 struct MicronDividerTests {
 

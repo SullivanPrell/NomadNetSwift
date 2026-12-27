@@ -191,19 +191,15 @@ final class RRCHubInitTests: XCTestCase {
     XCTAssertEqual(h.status, .disconnected)
   }
 
-  // Regression for bug 007: `connect()` acquired the hub's non-recursive NSLock
-  // and, while holding it, called `setStatus`, which re-acquired the SAME lock →
-  // self-deadlock. `connect()` never returned, so no real link was ever opened.
-  // Every prior RRC test drove the hub via the `sendHook`/`onPacket` seam and
-  // never exercised the real connect() path, so the deadlock went uncaught.
-  // Run connect() off-thread with a timeout: pre-fix this hangs and the
-  // expectation is never fulfilled (clean failure, not a wedged suite).
+  // `connect()` must not call `setStatus` while it holds the hub's lock: the lock
+  // isn't recursive. It runs off-thread with a timeout, so a deadlock fails this
+  // test instead of hanging the suite.
   func testConnectReturnsAndDoesNotDeadlock() {
     let h = makeHub()
     XCTAssertEqual(h.status, .disconnected)
     let returned = expectation(description: "connect() returns without deadlocking")
     DispatchQueue.global().async {
-      h.connect()  // pre-fix: deadlocks here forever
+      h.connect()
       returned.fulfill()
     }
     wait(for: [returned], timeout: 5)
@@ -1132,7 +1128,7 @@ final class RRCManagerPersistenceTests: XCTestCase {
   }
 }
 
-// MARK: - RRCHub history behaviour (Phase 22)
+// MARK: - RRCHub history behavior
 // Tests for perRoomCap, filterHistory, ephemeralNoticesTimeout, cleanHistory,
 // per-room cap trimming in recordMessage/recordSystem, and loadHistory filter+cap.
 
@@ -1465,10 +1461,9 @@ final class RRCHubHistoryBehaviorTests: XCTestCase {
 
 // MARK: - Deprecated 1.2.0 spellings
 
-/// Pins the 1.2.0 method names that the style-guide renames replaced.
+/// Pins the deprecated aliases in `DeprecatedNames.swift`.
 ///
-/// Each deprecated alias must forward to the renamed method, so code written against 1.2.0
-/// compiles unchanged and behaves the same.
+/// Each alias must forward to the renamed method and behave the same.
 @available(*, deprecated, message: "Exercises deprecated aliases.")
 final class RRCHubDeprecatedNameAliasTests: XCTestCase {
   func testOnPacketAliasDeliversTheMessage() {
