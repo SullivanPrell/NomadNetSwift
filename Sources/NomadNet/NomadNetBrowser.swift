@@ -83,11 +83,9 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Parameters: parsed `MicronPage`, the URL that was loaded.
   public var onPageParsed: ((MicronPage, NomadNetURL) -> Void)?
 
-  /// Legacy nodes-only callback; prefer `onPageParsed`, which also carries
-  /// the page colors and anchors.
+  /// Called after `onPageParsed` with the parsed Micron nodes and the loaded URL.
   ///
-  /// Fired after `onPageParsed`.
-  /// Parameters: parsed Micron AST, the URL that was loaded.
+  /// Prefer `onPageParsed`, which also carries the page colors and anchors.
   public var onPageLoaded: (([MicronNode], NomadNetURL) -> Void)?
 
   /// Called when a request fails (link timeout, request failure, etc.).
@@ -156,7 +154,7 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// production subclasses that wire in real `Link` + `Transport`.
   /// Unit tests exercise all surrounding logic without overriding this.
   ///
-  /// URL variables (the `` `a=1|b=2 `` link-target tail) travel on `url`;
+  /// URL variables (the `a=1|b=2` tail of a link target) travel on `url`;
   /// combine them with the form `fields` when building the request body.
   open func performRequest(_ url: NomadNetURL, fields: [String: String]) {
     // No-op in the base class. Production subclasses call:
@@ -198,7 +196,7 @@ open class NomadNetBrowser: @unchecked Sendable {
   ///
   /// The Python browser sends a `dict` (its `request_data`) with keys prefixed:
   /// - `field_<name>`—for widget/form field values
-  /// - `var_<name>`—for URL variable substitutions (the `` `a=1|b=2 `` tail)
+  /// - `var_<name>`—for URL variable substitutions (the `a=1|b=2` tail)
   ///
   /// Keys are emitted in a deterministic order (fields then variables, each
   /// sorted by name). Pass two empty maps to get `nil` back (signals "no

@@ -1318,12 +1318,9 @@ final class RRCHubHistoryBehaviorTests: XCTestCase {
     XCTAssertEqual(msgs[1].text, "m4")
   }
 
-  /// Regression test for Python NomadNet RRC commit bec78cf:
-  /// "RRC: filter and *then* apply the history cap".
+  /// Loading history filters first, then applies the cap, as Python does.
   ///
-  /// If a room has 3 msgs + 2 system entries and cap=2, after filtering
-  /// 3 real messages remain; cap should keep the last 2 of those, not 2
-  /// of the 5 pre-filter entries.
+  /// With 3 messages, 2 system entries and a cap of 2, the last 2 of the 3 messages remain.
   func testLoadHistoryFiltersBeforeApplyingCap() throws {
     let dir = URL(fileURLWithPath: NSTemporaryDirectory())
       .appendingPathComponent("rrc_lh_filtercap_\(UUID().uuidString)")

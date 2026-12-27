@@ -26,7 +26,7 @@ import Foundation
 /// Corresponds to the `cbor_py` library used by NomadNet (`nomadnet/vendor/cbor.py`).
 public enum CBOR: Sendable {
 
-  // MARK:–Value type
+  // MARK: - Value type
 
   /// Decoded CBOR value.
   public indirect enum Value: Equatable, Sendable {
@@ -63,7 +63,7 @@ public enum CBOR: Sendable {
     }
   }
 
-  // MARK:–Errors
+  // MARK: - Errors
 
   /// Failures raised while decoding CBOR.
   public enum CBORError: Error, Sendable {
@@ -75,7 +75,7 @@ public enum CBOR: Sendable {
     case nestingTooDeep
   }
 
-  // MARK:–Encode
+  // MARK: - Encode
 
   /// Encode a `Value` to CBOR bytes.
   public static func encode(_ value: Value) -> Data {
@@ -124,7 +124,7 @@ public enum CBOR: Sendable {
     }
   }
 
-  // MARK:–Decode
+  // MARK: - Decode
 
   /// The deepest array or map nesting accepted: `_MAX_DEPTH` in NomadNet's vendored decoder
   /// (`cbor.py:226`), which Python applies only to tags (`cbor.py:364`).
@@ -215,7 +215,7 @@ public enum CBOR: Sendable {
     }
   }
 
-  // MARK:–Private helpers
+  // MARK: - Private helpers
 
   private static func writeHead(major: UInt8, value: UInt64, into out: inout Data) {
     let mt = major << 5
@@ -247,7 +247,7 @@ public enum CBOR: Sendable {
     }
   }
 
-  // MARK:–Multi-item decode
+  // MARK: - Multi-item decode
 
   /// Decode every consecutive CBOR value in `data` and return them as an array.
   ///

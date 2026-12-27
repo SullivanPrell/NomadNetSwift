@@ -52,7 +52,7 @@ public struct NomadNetURL: Equatable, Sendable {
   /// The request path, always non-empty (defaults to `defaultPath`).
   public let path: String
 
-  /// URL variables parsed from the `` `name=value|… `` tail of a link target.
+  /// URL variables parsed from the `name=value|…` tail of a link target.
   ///
   /// Keyed by variable name without the `var_` prefix. When sent over RNS the
   /// keys are prefixed with `var_` in the msgpack request map—mirroring
@@ -121,7 +121,7 @@ public struct NomadNetURL: Equatable, Sendable {
     return NomadNetURL(destinationHash: hashData, path: path, variables: variables)
   }
 
-  /// Parse the `` `name=value|… `` tail of a link target into URL variables.
+  /// Parse the `name=value|…` tail of a link target into URL variables.
   ///
   /// Mirrors Python's `Browser.retrieve_url` (~line 892): the tail is split on
   /// `|`, and each segment containing exactly one `=` becomes a `name=value`

@@ -8,43 +8,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //===----------------------------------------------------------------------===//
 
-/// Pure-Swift port of the Python `MicronParser` (NomadNet textui/MicronParser.py).
-///
-/// # Micron markup summary
-///
-/// ## Line-level directives (first character of the raw line)
-/// | First char | Meaning |
-/// |---|---|
-/// | `#` | Comment—line is discarded |
-/// | `\` | Escape—the `\` is stripped; remainder rendered literally (no further markup) |
-/// | `<` | Section reset—depth becomes 0; rest of line is re-parsed |
-/// | `>`, `>>`, `>>>` | Heading level 1/2/3 |
-/// | `-` or `-x` | Horizontal rule (optional char after `-`, default `─`) |
-/// | `` `= `` | Toggle literal mode |
-/// | `` `t `` | Toggle table mode (buffers rows until second `` `t ``) |
-/// | `` `{ `` | Partial (transclusion) |
-///
-/// ## Inline formatting (`` ` `` introduces the next command character)
-/// | Sequence | Meaning |
-/// |---|---|
-/// | `` `! `` | Toggle bold |
-/// | `` `_ `` | Toggle underline |
-/// | `` `* `` | Toggle italic |
-/// | `` `F `` *rgb* | Set foreground color (3-digit hex) |
-/// | `` `FT `` *rrggbb* | Set foreground color (6-digit hex) |
-/// | `` `f `` | Reset foreground to default |
-/// | `` `B `` *rgb* | Set background color (3-digit hex) |
-/// | `` `BT `` *rrggbb* | Set background color (6-digit hex) |
-/// | `` `b `` | Reset background to default |
-/// | `` `` `` `` | Reset all formatting (bold/underline/italic + colors + alignment) |
-/// | `` `c `` | Align center |
-/// | `` `l `` | Align left |
-/// | `` `r `` | Align right |
-/// | `` `a `` | Reset alignment to default (left) |
-/// | `` `:<name> `` | Anchor declaration |
-/// | `` `[label`url`fields] `` | Link |
-/// | `` `<flags\|name`data> `` | Form field |
-
 import Foundation
 
 extension String {
@@ -140,7 +103,7 @@ public struct MicronPage: Equatable, Sendable {
   /// (the Python `anchors[name] = row_index` mapping).
   ///
   /// Rows bound by an
-  /// explicit `` `:name `` declaration are immediately preceded by a
+  /// explicit anchor declaration are immediately preceded by a
   /// zero-width `.anchor` marker node; heading slugs bind to the
   /// `.heading` node itself, which carries the slug.
   public let anchors: [String: Int]
@@ -153,7 +116,7 @@ public struct MicronPage: Equatable, Sendable {
 
   /// Whether each collapsible heading starts collapsed, by its index into `nodes`.
   ///
-  /// `` `-> `` starts collapsed and `` `+> `` open. Python: `attrmaps.collapsibles`.
+  /// `->` starts collapsed and `+>` open. Python: `attrmaps.collapsibles`.
   /// A collapsed heading hides the rows after it up to the next heading at its depth or
   /// shallower.
   public let collapsibles: [Int: Bool]
@@ -720,7 +683,7 @@ public struct MicronParser: Sendable {
 
   // MARK: - Sub-parsers
 
-  /// Parse a partial descriptor after the opening `` `{ ``.
+  /// Parse a partial descriptor after its opening brace.
   ///
   /// Format: `url\`refresh\`fields}`
   private static func parsePartial(_ s: [Unicode.Scalar]) -> MicronPartial? {
@@ -754,7 +717,7 @@ public struct MicronParser: Sendable {
     return MicronPartial(url: url, refreshInterval: refresh, fields: fieldList(fieldsComponent))
   }
 
-  /// Parse an image after the opening `` `( ``: `alt\`key=value\`…\`url)`.
+  /// Parse an image after its opening parenthesis.
   ///
   /// Python: `parse_image` (MicronParser.py:221-283), which drops a line with no `)` past
   /// its start or with no backtick.

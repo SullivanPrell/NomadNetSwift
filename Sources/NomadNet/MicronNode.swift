@@ -240,20 +240,19 @@ public enum MicronNode: Equatable, Sendable {
   /// - Parameter character: The fill character (default `─` U+2500).
   case horizontalRule(character: Character)
 
-  /// A table rendered from pipe-separated rows buffered between `` `t `` markers.
+  /// A table rendered from pipe-separated rows between two table markers.
   ///
-  /// After the Python implementation delegates actual table layout to
-  /// `MarkdownToMicron.format_table_raw`, each formatted row is re-parsed;
-  /// here the raw row strings are stored for downstream renderers.
+  /// The rows are raw markup, and the renderer lays them out. Python lays them out while
+  /// parsing, in `MarkdownToMicron.format_table_raw`.
   case table(rows: [[String]], alignment: MicronAlignment?, maxWidth: Int?)
 
   /// A transclusion / embedded sub-page.
   case partial(MicronPartial)
 
-  /// An anchor declaration (`` `:<name> ``)—zero-width position marker.
+  /// An anchor declaration, which marks a position and draws nothing.
   case anchor(name: String)
 
-  /// An inline image line (`` `(alt`props`url) ``), indented by section `depth`.
+  /// An image line, indented by section `depth`.
   case image(MicronImage, depth: Int)
 }
 

@@ -17,7 +17,7 @@ import Foundation
 /// Corresponds to `nomadnet/util.py`.
 public enum NomadNetUtil: Sendable {
 
-  // MARK:–strip_modifiers
+  // MARK: - strip_modifiers
 
   /// Characters that are known to render incorrectly in many fonts and should be
   /// replaced with a space.
@@ -135,7 +135,7 @@ public enum NomadNetUtil: Sendable {
     }
   }
 
-  // MARK:–sanitize_name
+  // MARK: - sanitize_name
 
   /// Unicode blocks to strip from names.
   ///
@@ -229,7 +229,7 @@ public enum NomadNetUtil: Sendable {
     return result
   }
 
-  // MARK:–strip_micron
+  // MARK: - strip_micron
 
   /// Remove all Micron formatting markup from `text` (backtick-prefix tags).
   ///
@@ -252,7 +252,7 @@ public enum NomadNetUtil: Sendable {
     return t
   }
 
-  // MARK:–strip_escaped_micron
+  // MARK: - strip_escaped_micron
 
   /// Remove all escaped Micron markup from `text` (pilcrow ¦ prefix tags).
   ///
@@ -272,7 +272,7 @@ public enum NomadNetUtil: Sendable {
     return t
   }
 
-  // MARK:–unescape_micron
+  // MARK: - unescape_micron
 
   /// Converts escaped Micron tags back to active ones.
   ///
@@ -292,10 +292,10 @@ public enum NomadNetUtil: Sendable {
     return t
   }
 
-  // MARK:–strip_non_formatting_tags
+  // MARK: - strip_non_formatting_tags
 
-  /// Remove Micron navigation/layout tags (`<`, `>`, `` `{ ``, `` `r ``,
-  /// `` `c ``, `` `l ``) while preserving color/style formatting tags.
+  /// Remove Micron navigation/layout tags (sections, partials, and alignment) and keep
+  /// color and style tags.
   ///
   /// Corresponds to Python `strip_non_formatting_tags(text)`.
   public static func stripNonFormattingTags(_ text: String) -> String {
