@@ -19,6 +19,8 @@ All notable changes to NomadNetSwift are documented here. This project follows
   pinging and commands now throw `RRCHubError.identityUnavailable`, and leaving a room only
   removes it locally.
 - `CBOR.decodeValidPrefix` dropped items that encode the integer zero.
+- **A hub notice or error without a room reached `onMessageCallback` with no room.** It now names
+  the open room, which already had it in its messages (`RRC.py:857-876`).
 
 ### Removed
 

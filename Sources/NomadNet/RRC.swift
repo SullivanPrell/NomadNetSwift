@@ -1486,25 +1486,23 @@ public final class RRCHub: @unchecked Sendable {
     cleanHistory()
   }
 
-  internal func recordNotice(_ msg: RRCMessage) {
-    var target = msg.room
-    if target == nil { target = manager?.activeRoomFor(hub: self) }
+  internal func recordNotice(_ notice: RRCMessage) {
+    var msg = notice
+    if msg.room?.isEmpty != false { msg.room = manager?.activeRoomFor(hub: self) }
     let cap = perRoomCap()
     lock.withLock {
-      var m = msg
-      m.room = target
-      unsafeNotices.append(m)
+      unsafeNotices.append(msg)
       if unsafeNotices.count > 200 { unsafeNotices.removeFirst(unsafeNotices.count - 200) }
-      if let r = target {
+      if let r = msg.room {
         var buf = messages[r] ?? []
-        buf.append(m)
+        buf.append(msg)
         if let cap, buf.count > cap { buf.removeFirst(buf.count - cap) }
         messages[r] = buf
         if r != manager?.activeRoomFor(hub: self) { unsafeUnreadRooms.insert(r) }
       }
     }
     manager?.notifyMessages(hub: self, msg: msg)  // outside the lock (see recordMessage)
-    if let r = target {
+    if let r = msg.room {
       appendHistory(room: r, msg: msg)
       cleanHistory()
     }

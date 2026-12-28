@@ -625,6 +625,21 @@ final class RRCHubMessageHandlerTests: XCTestCase {
     XCTAssertTrue(h.unreadRooms.contains("lobby"))
   }
 
+  /// A hub-wide error goes to the open room, and the app hears which one (`RRC.py:857-876`).
+  func testNoticeWithoutARoomReachesTheAppInTheActiveRoom() {
+    let mgr = makeManager()
+    let h = mgr.addHub(hash: Data(repeating: 0xCD, count: 16))
+    _ = h.addRoom("lobby")
+    mgr.setActive(hub: h, room: "lobby")
+    let heard = Locked(wrappedValue: [RRCMessage]())
+    mgr.onMessageCallback = { _, msg in heard.withLock { $0.append(msg) } }
+    h.onPacket(makePkt(type: RRC.MessageType.error, src: makeSrc(), body: .text("rate limited")))
+    h.onPacket(
+      makePkt(type: RRC.MessageType.error, src: makeSrc(), room: "", body: .text("banned")))
+    XCTAssertEqual(heard.withLock { $0.map(\.room) }, ["lobby", "lobby"])
+    XCTAssertEqual(h.getMessages(room: "lobby").map(\.text), ["rate limited", "banned"])
+  }
+
   func testOnMsgDoesNotMarkUnreadForActiveRoom() {
     let mgr = makeManager()
     let h = mgr.addHub(hash: Data(repeating: 0xCD, count: 16))
