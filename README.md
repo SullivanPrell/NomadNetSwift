@@ -42,7 +42,7 @@ differs from it, the port is wrong. Unit tests cover about 83% of lines.
 
 - Swift 6.2+ (Xcode 26+), iOS 18+ / macOS 15+
 - Depends on [ReticulumSwift](https://github.com/SullivanPrell/ReticulumSwift)
-  1.34.1+
+  2.0.0+
 
 ## Installation
 
