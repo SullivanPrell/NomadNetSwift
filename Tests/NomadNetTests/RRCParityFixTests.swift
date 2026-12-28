@@ -154,7 +154,6 @@ final class RRCLinkLifecycleTests: XCTestCase {
     let hubIdentity = Identity()
     let dest = try Destination(
       identity: hubIdentity, direction: .in, kind: .single, appName: "rrc", aspects: ["hub"])
-    far.ownerIdentity = hubIdentity
     far.register(destination: dest)
     let nearEnd = LoopbackInterface(name: "near")
     let farEnd = LoopbackInterface(name: "far")

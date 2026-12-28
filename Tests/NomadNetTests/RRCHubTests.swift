@@ -140,41 +140,47 @@ final class RRCNewConstantsTests: XCTestCase {
   func testHistKeyMention() { XCTAssertEqual(RRC.HistKey.mention, "m") }
 }
 
-// MARK: - CBOR.decodeAll
+// MARK: - CBOR.decodeValidPrefix
 
-final class CBORDecodeAllTests: XCTestCase {
-  func testDecodeAllEmpty() throws {
-    let r = try CBOR.decodeAll(Data())
+final class CBORDecodeValidPrefixTests: XCTestCase {
+  /// `0x00` is the integer zero, which Python's stream reader returns like any other item.
+  func testDecodeValidPrefixKeepsZeros() {
+    XCTAssertEqual(
+      CBOR.decodeValidPrefix(Data([0x00, 0x01, 0x00])).values, [.uint(0), .uint(1), .uint(0)])
+  }
+
+  func testDecodeValidPrefixEmpty() throws {
+    let r = CBOR.decodeValidPrefix(Data()).values
     XCTAssertTrue(r.isEmpty)
   }
 
-  func testDecodeAllSingleItem() throws {
+  func testDecodeValidPrefixSingleItem() throws {
     let data = CBOR.encode(.uint(42))
-    let r = try CBOR.decodeAll(data)
+    let r = CBOR.decodeValidPrefix(data).values
     XCTAssertEqual(r.count, 1)
     guard case .uint(let n) = r[0] else { return XCTFail() }
     XCTAssertEqual(n, 42)
   }
 
-  func testDecodeAllMultipleItems() throws {
+  func testDecodeValidPrefixMultipleItems() throws {
     var data = Data()
     data.append(CBOR.encode(.uint(1)))
     data.append(CBOR.encode(.text("hello")))
     data.append(CBOR.encode(.bool(true)))
-    let r = try CBOR.decodeAll(data)
+    let r = CBOR.decodeValidPrefix(data).values
     XCTAssertEqual(r.count, 3)
     guard case .uint(1) = r[0] else { return XCTFail("expected uint(1)") }
     guard case .text("hello") = r[1] else { return XCTFail("expected text") }
     guard case .bool(true) = r[2] else { return XCTFail("expected bool") }
   }
 
-  func testDecodeAllMapsRoundTrip() throws {
+  func testDecodeValidPrefixMapsRoundTrip() throws {
     let m1: [(CBOR.Value, CBOR.Value)] = [(.uint(1), .text("a"))]
     let m2: [(CBOR.Value, CBOR.Value)] = [(.uint(2), .bytes(Data([0xAB])))]
     var data = Data()
     data.append(CBOR.encode(.map(m1)))
     data.append(CBOR.encode(.map(m2)))
-    let r = try CBOR.decodeAll(data)
+    let r = CBOR.decodeValidPrefix(data).values
     XCTAssertEqual(r.count, 2)
     guard case .map(let pairs1) = r[0] else { return XCTFail() }
     XCTAssertEqual(pairs1.count, 1)
@@ -748,6 +754,70 @@ final class RRCHubOutboundTests: XCTestCase {
     let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0 }))
     guard case .uint(let t) = env[RRC.Key.type] else { return XCTFail() }
     XCTAssertEqual(Int(t), RRC.MessageType.part)
+  }
+
+  /// Every envelope carries the fields `_make_envelope` sets (`RRC.py:183-197`).
+  func testEnvelopeFields() throws {
+    let identity = Identity()
+    let mgr = makeManager(identity: identity)
+    let h = mgr.addHub(hash: Data(repeating: 0xCD, count: 16))
+    let sent = Mutex<[Data]>([])
+    h.sendHook = { data in sent.withLock { $0.append(data) } }
+    let before = UInt64(Date().timeIntervalSince1970 * 1000)
+    let id = try h.sendMessage(room: "lobby", text: "hello")
+    let secondID = try h.sendMessage(room: "lobby", text: "hello")
+    let after = UInt64(Date().timeIntervalSince1970 * 1000)
+
+    let env = try decodeSentEnv(XCTUnwrap(sent.withLock { $0.first }))
+    XCTAssertEqual(env[RRC.Key.version], .uint(UInt64(RRC.version)))
+    XCTAssertEqual(env[RRC.Key.src], .bytes(identity.hash))
+    XCTAssertEqual(env[RRC.Key.room], .text("lobby"))
+    XCTAssertEqual(env[RRC.Key.id], .bytes(id))
+    XCTAssertEqual(id.count, 8)
+    XCTAssertNotEqual(id, secondID)
+    guard case .uint(let ts) = env[RRC.Key.ts] else { return XCTFail("no timestamp") }
+    XCTAssertTrue((before...after).contains(ts), "\(ts) is not in milliseconds")
+  }
+
+  /// `RRC.py:662-663, 679-680`: blank text has its own error.
+  func testBlankTextIsNotCalledTooLong() {
+    let h = makeHub(rooms: ["lobby"])
+    h.sendHook = { _ in XCTFail("sent a blank message") }
+    for text in ["", " \n\t"] {
+      XCTAssertThrowsError(try h.sendMessage(room: "lobby", text: text)) {
+        XCTAssertEqual($0 as? RRCHubError, .emptyMessage)
+      }
+      XCTAssertThrowsError(try h.sendAction(room: "lobby", text: text)) {
+        XCTAssertEqual($0 as? RRCHubError, .emptyMessage)
+      }
+    }
+  }
+
+  func testNothingIsSentWithoutAnIdentity() {
+    let mgr = RRCManager()
+    let h = mgr.addHub(hash: Data(repeating: 0xCD, count: 16))
+    _ = h.addRoom("lobby")
+    h.sendHook = { _ in XCTFail("sent an envelope without a sender") }
+    let sends: [() throws -> Void] = [
+      { try h.joinRoom("lobby") },
+      { _ = try h.sendMessage(room: "lobby", text: "hi") },
+      { _ = try h.sendAction(room: "lobby", text: "waves") },
+      { _ = try h.sendPing() },
+      { try h.sendCommand(text: "/list") },
+    ]
+    for send in sends {
+      XCTAssertThrowsError(try send()) {
+        XCTAssertEqual($0 as? RRCHubError, .identityUnavailable)
+      }
+    }
+    XCTAssertTrue(h.getMessages(room: "lobby").isEmpty)
+    h.partRoom("lobby")
+    XCTAssertTrue(h.rooms.isEmpty, "leaving a room works without an identity")
+  }
+
+  func testHubErrorsDescribeThemselves() {
+    XCTAssertEqual(
+      RRCHubError.messageTooLong.localizedDescription, "Message is too long for this hub.")
   }
 
   func testSendMessageCBORType() throws {

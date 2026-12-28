@@ -73,79 +73,6 @@ final class RRCConstantsTests: XCTestCase {
   func testDefaultRatePerMinute() { XCTAssertEqual(RRC.defaultRatePerMinute, 240) }
 }
 
-// MARK: - RRCEnvelope construction (Python: _make_envelope)
-
-final class RRCEnvelopeTests: XCTestCase {
-
-  private let fakeSrc = Data(repeating: 0xAB, count: 10)
-
-  func testMakeEnvelopeHasVersion() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc)
-    XCTAssertEqual(env.version, RRC.version)
-  }
-
-  func testMakeEnvelopeHasCorrectType() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.join, src: fakeSrc)
-    XCTAssertEqual(env.type, RRC.MessageType.join)
-  }
-
-  func testMakeEnvelopeHasSrc() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc)
-    XCTAssertEqual(env.src, fakeSrc)
-  }
-
-  func testMakeEnvelopeHasIDOfEightBytes() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc)
-    XCTAssertEqual(env.id.count, 8)
-  }
-
-  func testMakeEnvelopeIDsAreDifferent() {
-    let env1 = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc)
-    let env2 = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc)
-    XCTAssertNotEqual(env1.id, env2.id)
-  }
-
-  func testMakeEnvelopeHasTimestampInMilliseconds() {
-    let before = Int64(Date().timeIntervalSince1970 * 1000) - 100
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc)
-    let after = Int64(Date().timeIntervalSince1970 * 1000) + 100
-    XCTAssertGreaterThanOrEqual(env.ts, before)
-    XCTAssertLessThanOrEqual(env.ts, after)
-  }
-
-  func testMakeEnvelopeOptionalRoomNilByDefault() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc)
-    XCTAssertNil(env.room)
-  }
-
-  func testMakeEnvelopeOptionalRoomSet() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.join, src: fakeSrc, room: "lobby")
-    XCTAssertEqual(env.room, "lobby")
-  }
-
-  func testMakeEnvelopeOptionalBodySet() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc, body: "hello world")
-    XCTAssertEqual(env.body, "hello world")
-  }
-
-  func testMakeEnvelopeOptionalNickSet() {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc, nick: "alice")
-    XCTAssertEqual(env.nick, "alice")
-  }
-
-  func testMakeEnvelopeCanProvideExplicitMID() {
-    let mid = Data([0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08])
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc, mid: mid)
-    XCTAssertEqual(env.id, mid)
-  }
-
-  func testMakeEnvelopeCanProvideExplicitTimestamp() {
-    let ts: Int64 = 1_700_000_000_000
-    let env = RRC.makeEnvelope(type: RRC.MessageType.msg, src: fakeSrc, ts: ts)
-    XCTAssertEqual(env.ts, ts)
-  }
-}
-
 // MARK: - RRCMessage
 
 final class RRCMessageTests: XCTestCase {
@@ -329,37 +256,5 @@ final class CBORTests: XCTestCase {
     let falseData = CBOR.encode(.bool(false))
     guard case .bool(true) = try CBOR.decode(trueData) else { return XCTFail() }
     guard case .bool(false) = try CBOR.decode(falseData) else { return XCTFail() }
-  }
-}
-
-// MARK: - RRC wire encode/decode (envelope → CBOR bytes)
-
-final class RRCWireTests: XCTestCase {
-
-  private let fakeSrc = Data(repeating: 0x42, count: 10)
-
-  func testEnvelopeRoundTrip() throws {
-    let env = RRC.makeEnvelope(
-      type: RRC.MessageType.msg, src: fakeSrc, room: "lobby", body: "hi", nick: "alice")
-    let data = try RRC.encode(env)
-    let decoded = try RRC.decode(data)
-    XCTAssertEqual(decoded.version, env.version)
-    XCTAssertEqual(decoded.type, env.type)
-    XCTAssertEqual(decoded.src, env.src)
-    XCTAssertEqual(decoded.room, env.room)
-    XCTAssertEqual(decoded.body, env.body)
-    XCTAssertEqual(decoded.nick, env.nick)
-    XCTAssertEqual(decoded.id, env.id)
-    XCTAssertEqual(decoded.ts, env.ts)
-  }
-
-  func testEnvelopeWithoutOptionalFields() throws {
-    let env = RRC.makeEnvelope(type: RRC.MessageType.ping, src: fakeSrc)
-    let data = try RRC.encode(env)
-    let decoded = try RRC.decode(data)
-    XCTAssertEqual(decoded.type, RRC.MessageType.ping)
-    XCTAssertNil(decoded.room)
-    XCTAssertNil(decoded.body)
-    XCTAssertNil(decoded.nick)
   }
 }
