@@ -43,7 +43,7 @@ public struct RRCMessage: Sendable {
   public var nick: String?
   /// Message body text.
   public var text: String
-  /// Unix timestamp, in seconds, the message was stamped with.
+  /// Unix timestamp, in milliseconds, the message was stamped with.
   public var ts: Int64
   /// Whether the message mentions the local peer.
   public var mention: Bool = false
