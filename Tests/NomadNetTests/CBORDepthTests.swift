@@ -49,11 +49,12 @@ struct CBORDepthTests {
     }
   }
 
-  @Test("decodeAll throws on a deep item after a valid one", arguments: levels)
-  func decodeAllDeepNestingThrows(level: [UInt8]) {
+  @Test("a deep item after a valid one ends the read", arguments: levels)
+  func decodeValidPrefixDeepNesting(level: [UInt8]) {
     let data = CBOR.encode(.uint(1)) + Self.nested(level, depth: 100_000)
-    let error = #expect(throws: CBOR.CBORError.self) { try CBOR.decodeAll(data) }
-    guard case .nestingTooDeep = error else {
+    let (values, error) = CBOR.decodeValidPrefix(data)
+    #expect(values == [.uint(1)])
+    guard case .nestingTooDeep = error as? CBOR.CBORError else {
       Issue.record("expected nestingTooDeep, got \(String(describing: error))")
       return
     }

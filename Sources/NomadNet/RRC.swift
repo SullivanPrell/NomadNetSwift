@@ -43,7 +43,7 @@ public struct RRCMessage: Sendable {
   public var nick: String?
   /// Message body text.
   public var text: String
-  /// Unix timestamp, in seconds, the message was stamped with.
+  /// Unix timestamp, in milliseconds, the message was stamped with.
   public var ts: Int64
   /// Whether the message mentions the local peer.
   public var mention: Bool = false
@@ -188,93 +188,6 @@ public enum RRC: Sendable {
 
   /// Default destination name a hub is reached at.
   public static let defaultDestName: String = "rrc.hub"
-
-  // MARK: - Envelope
-
-  /// Decoded RRC envelope.
-  public struct Envelope: Sendable {
-    /// Protocol version the envelope was encoded with.
-    public let version: Int
-    /// Message-type code, one of `MessageType`.
-    public let type: Int
-    /// Message identifier.
-    public let id: Data
-    /// Unix timestamp, in seconds, the envelope was stamped with.
-    public let ts: Int64
-    /// Destination hash of the sender.
-    public let src: Data
-    /// Room the message belongs to, or `nil` for hub-level messages.
-    public var room: String?
-    /// Message body, when the type carries one.
-    public var body: String?
-    /// Sender nickname, when one was supplied.
-    public var nick: String?
-  }
-
-  /// Builds an envelope, supplying a random identifier and the current time when they are omitted.
-  public static func makeEnvelope(
-    type: Int, src: Data, mid: Data? = nil, ts: Int64? = nil,
-    room: String? = nil, body: String? = nil,
-    nick: String? = nil
-  ) -> Envelope {
-    Envelope(
-      version: version, type: type,
-      id: mid ?? Data((0..<8).map { _ in UInt8.random(in: 0...255) }),
-      ts: ts ?? Int64(Date().timeIntervalSince1970 * 1000),
-      src: src, room: room, body: body, nick: nick)
-  }
-
-  /// Encodes `env` to its CBOR wire representation.
-  public static func encode(_ env: Envelope) throws -> Data {
-    var pairs: [(CBOR.Value, CBOR.Value)] = [
-      (.uint(UInt64(Key.version)), .uint(UInt64(env.version))),
-      (.uint(UInt64(Key.type)), .uint(UInt64(env.type))),
-      (.uint(UInt64(Key.id)), .bytes(env.id)),
-      (.uint(UInt64(Key.ts)), .uint(UInt64(bitPattern: env.ts))),
-      (.uint(UInt64(Key.src)), .bytes(env.src)),
-    ]
-    if let r = env.room { pairs.append((.uint(UInt64(Key.room)), .text(r))) }
-    if let b = env.body { pairs.append((.uint(UInt64(Key.body)), .text(b))) }
-    if let n = env.nick, !n.isEmpty { pairs.append((.uint(UInt64(Key.nick)), .text(n))) }
-    return CBOR.encode(.map(pairs))
-  }
-
-  /// Decodes an envelope from its CBOR wire representation.
-  public static func decode(_ data: Data) throws -> Envelope {
-    let value = try CBOR.decode(data)
-    guard case .map(let pairs) = value else {
-      throw DecodeError.unexpectedType("Expected CBOR map")
-    }
-    var kv: [Int: CBOR.Value] = [:]
-    for (k, v) in pairs { if case .uint(let u) = k, let key = Int(exactly: u) { kv[key] = v } }
-    guard let vVersion = kv[Key.version], case .uint(let verRaw) = vVersion,
-      let ver = Int(exactly: verRaw)
-    else { throw DecodeError.missingField("version") }
-    guard let vType = kv[Key.type], case .uint(let typeRaw) = vType,
-      let rawType = Int(exactly: typeRaw)
-    else { throw DecodeError.missingField("type") }
-    guard let vID = kv[Key.id], case .bytes(let id) = vID
-    else { throw DecodeError.missingField("id") }
-    guard let vTS = kv[Key.ts], case .uint(let tsRaw) = vTS
-    else { throw DecodeError.missingField("ts") }
-    guard let vSrc = kv[Key.src], case .bytes(let src) = vSrc
-    else { throw DecodeError.missingField("src") }
-    var room: String? = nil
-    if let vRoom = kv[Key.room], case .text(let r) = vRoom { room = r }
-    var body: String? = nil
-    if let vBody = kv[Key.body], case .text(let b) = vBody { body = b }
-    var nick: String? = nil
-    if let vNick = kv[Key.nick], case .text(let n) = vNick { nick = n }
-    return Envelope(
-      version: ver, type: rawType, id: id,
-      ts: Int64(bitPattern: tsRaw), src: src, room: room, body: body, nick: nick)
-  }
-
-  /// Failures raised while decoding an envelope.
-  public enum DecodeError: Error, Sendable {
-    case missingField(String)
-    case unexpectedType(String)
-  }
 }
 
 // MARK: - RRCHubError
@@ -283,9 +196,25 @@ public enum RRC: Sendable {
 public enum RRCHubError: Error, Sendable {
   case notConnected
   case emptyRoom
+  case emptyMessage
   case messageTooLong
   case commandMustStartWithSlash
+  /// The manager has no identity to send as.
   case identityUnavailable
+}
+
+extension RRCHubError: LocalizedError {
+  /// A sentence an app can show the user.
+  public var errorDescription: String? {
+    switch self {
+    case .notConnected: "Not connected to the hub."
+    case .emptyRoom: "Enter a room name."
+    case .emptyMessage: "Enter a message."
+    case .messageTooLong: "Message is too long for this hub."
+    case .commandMustStartWithSlash: "Commands start with /."
+    case .identityUnavailable: "No identity to send as."
+    }
+  }
 }
 
 // MARK: - RRCHub
@@ -922,12 +851,18 @@ public final class RRCHub: @unchecked Sendable {
     try? sendEnv(pairs)
   }
 
+  /// Returns the identity hash every envelope names as its sender.
+  private func ownSource() throws -> Data {
+    guard let hash = manager?.identity?.hash else { throw RRCHubError.identityUnavailable }
+    return hash
+  }
+
   // MARK: - Room messaging
 
   /// Sends JOIN for `room`.
   public func joinRoom(_ room: String, key: String? = nil, silent: Bool = false) throws {
     let r = try normalizeRoom(room)
-    let ownSrc = manager?.identity?.hash ?? Data()
+    let ownSrc = try ownSource()
     var pairs: [(CBOR.Value, CBOR.Value)] = makeBasePairs(
       type: RRC.MessageType.join, src: ownSrc, room: r)
     if let k = key, !k.isEmpty {
@@ -948,10 +883,10 @@ public final class RRCHub: @unchecked Sendable {
   /// Sends PART for `room`.
   public func partRoom(_ room: String) {
     guard let r = try? normalizeRoom(room) else { return }
-    let ownSrc = manager?.identity?.hash ?? Data()
-    let pairs = makeBasePairs(type: RRC.MessageType.part, src: ownSrc, room: r)
-    _ = lock.withLock { pendingParts.insert(r) }
-    try? sendEnv(pairs)
+    if let ownSrc = try? ownSource() {
+      _ = lock.withLock { pendingParts.insert(r) }
+      try? sendEnv(makeBasePairs(type: RRC.MessageType.part, src: ownSrc, room: r))
+    }
     _ = lock.withLock { unsafeRooms.remove(r) }
     manager?.save()
     manager?.notifyChange(self)
@@ -972,10 +907,10 @@ public final class RRCHub: @unchecked Sendable {
   private func sendChat(type: Int, kind: String, room: String, text: String) throws -> Data {
     let r = try normalizeRoom(room)
     guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-      throw RRCHubError.messageTooLong
+      throw RRCHubError.emptyMessage
     }
     guard text.utf8.count <= maxMsgBodyBytes else { throw RRCHubError.messageTooLong }
-    let ownSrc = manager?.identity?.hash ?? Data()
+    let ownSrc = try ownSource()
     let mid = Data((0..<8).map { _ in UInt8.random(in: 0...255) })
     var pairs = makeBasePairs(type: type, src: ownSrc, room: r, mid: mid)
     pairs.append((.uint(UInt64(RRC.Key.body)), .text(text)))
@@ -999,7 +934,7 @@ public final class RRCHub: @unchecked Sendable {
   @discardableResult
   public func sendPing(room: String? = nil) throws -> Data {
     let body = Data((0..<8).map { _ in UInt8.random(in: 0...255) })
-    let ownSrc = manager?.identity?.hash ?? Data()
+    let ownSrc = try ownSource()
     var pairs = makeBasePairs(type: RRC.MessageType.ping, src: ownSrc)
     pairs.append((.uint(UInt64(RRC.Key.body)), .bytes(body)))
     let now = Int64(Date().timeIntervalSince1970 * 1000)
@@ -1015,7 +950,7 @@ public final class RRCHub: @unchecked Sendable {
   /// Sends a slash command to the hub.
   public func sendCommand(text: String, room: String? = nil) throws {
     guard text.hasPrefix("/") else { throw RRCHubError.commandMustStartWithSlash }
-    let ownSrc = manager?.identity?.hash ?? Data()
+    let ownSrc = try ownSource()
     var pairs = makeBasePairs(type: RRC.MessageType.msg, src: ownSrc, room: room)
     pairs.append((.uint(UInt64(RRC.Key.body)), .text(text)))
     if let nick = getEffectiveNick() {
@@ -1551,25 +1486,23 @@ public final class RRCHub: @unchecked Sendable {
     cleanHistory()
   }
 
-  internal func recordNotice(_ msg: RRCMessage) {
-    var target = msg.room
-    if target == nil { target = manager?.activeRoomFor(hub: self) }
+  internal func recordNotice(_ notice: RRCMessage) {
+    var msg = notice
+    if msg.room?.isEmpty != false { msg.room = manager?.activeRoomFor(hub: self) }
     let cap = perRoomCap()
     lock.withLock {
-      var m = msg
-      m.room = target
-      unsafeNotices.append(m)
+      unsafeNotices.append(msg)
       if unsafeNotices.count > 200 { unsafeNotices.removeFirst(unsafeNotices.count - 200) }
-      if let r = target {
+      if let r = msg.room {
         var buf = messages[r] ?? []
-        buf.append(m)
+        buf.append(msg)
         if let cap, buf.count > cap { buf.removeFirst(buf.count - cap) }
         messages[r] = buf
         if r != manager?.activeRoomFor(hub: self) { unsafeUnreadRooms.insert(r) }
       }
     }
     manager?.notifyMessages(hub: self, msg: msg)  // outside the lock (see recordMessage)
-    if let r = target {
+    if let r = msg.room {
       appendHistory(room: r, msg: msg)
       cleanHistory()
     }

@@ -39,17 +39,6 @@ struct RRCIntegerRangeTests {
     return CBOR.encode(.map(pairs + extra))
   }
 
-  @Test("an envelope key past Int.max is skipped")
-  func envelopeKey() throws {
-    let data = Self.envelope(type: Self.key(RRC.MessageType.pong), extra: [(Self.huge, .uint(1))])
-    #expect(try RRC.decode(data).type == RRC.MessageType.pong)
-  }
-
-  @Test("an envelope type past Int.max is refused")
-  func envelopeType() {
-    #expect(throws: (any Error).self) { try RRC.decode(Self.envelope(type: Self.huge)) }
-  }
-
   @Test("a hub ignores integers past Int.max and keeps reading the welcome")
   func hubPackets() {
     let manager = RRCManager(identity: Identity())

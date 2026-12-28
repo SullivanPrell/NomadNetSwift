@@ -11,58 +11,24 @@
 import Foundation
 import ReticulumSwift
 
-// MARK: - PageRequest
-
-/// A pending or completed NomadNet page request.
-///
-/// Carries the target URL, any form field values, and the wall-clock time at
-/// which the request was created, matching the Python browser's tracking of
-/// `destination_hash`, `path`, and `request_data`.
-public struct PageRequest: Sendable {
-
-  /// The URL being requested.
-  public let url: NomadNetURL
-
-  /// Form field values keyed by field name (without the `field_` prefix).
-  ///
-  /// When sent over RNS the keys are prefixed with `field_` in the msgpack map.
-  public let fields: [String: String]
-
-  /// Wall-clock time the request was created.
-  public let timestamp: Date
-
-  /// Creates a request for `url` carrying `fields`.
-  public init(url: NomadNetURL, fields: [String: String] = [:], timestamp: Date = Date()) {
-    self.url = url
-    self.fields = fields
-    self.timestamp = timestamp
-  }
-}
-
 // MARK: - NomadNetBrowser
 
 /// Manages NomadNet page navigation over RNS Links.
 ///
 /// # Protocol summary (from Python Browser.py)
 ///
-/// 1. Parse URL: `<20-hex-dest-hash>:<path>`
+/// 1. Parse URL: `<32-hex-dest-hash>:<path>`
 /// 2. Check RNS transport has a path to the destination.
 /// 3. Establish an `RNS.Link` to the destination.
-/// 4. Call `link.request(path, data: encodedFields)`.
+/// 4. Call `link.request(path:, nativeValue:)` with ``encodeValue(fields:variables:)``.
 /// 5. Receive response bytes → decode UTF-8 → parse with `MicronParser`.
 /// 6. Push URL onto history.
 ///
-/// The transport-level I/O (`Link`, `Transport`) is injected via the
-/// `navigateAsync` callback so that unit tests can exercise all the
-/// non-network logic without hardware.
+/// This class opens no links: a subclass overrides ``performRequest(_:fields:)`` with the
+/// `Link` and `Transport` work.
 open class NomadNetBrowser: @unchecked Sendable {
 
   // MARK: - Constants
-
-  /// Default request path on a NomadNet node.
-  ///
-  /// Mirrors `Browser.DEFAULT_PATH`.
-  public static let defaultPath: String = NomadNetURL.defaultPath
 
   /// Default request timeout in seconds.
   ///
@@ -158,8 +124,8 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// combine them with the form `fields` when building the request body.
   open func performRequest(_ url: NomadNetURL, fields: [String: String]) {
     // No-op in the base class. Production subclasses call:
-    //   let data = NomadNetBrowser.encode(fields: fields, variables: url.variables)
-    //   link.request(path: url.path, data: data, responseCallback: …)
+    //   let value = NomadNetBrowser.encodeValue(fields: fields, variables: url.variables)
+    //   link.request(path: url.path, nativeValue: value ?? .nil, …)
   }
 
   // MARK: - Response handling
@@ -191,40 +157,6 @@ open class NomadNetBrowser: @unchecked Sendable {
 
   // MARK: - Static utilities
 
-  /// Encode form fields and URL variables into the msgpack format expected by
-  /// a NomadNet node.
-  ///
-  /// The Python browser sends a `dict` (its `request_data`) with keys prefixed:
-  /// - `field_<name>`: for widget/form field values
-  /// - `var_<name>`: for URL variable substitutions (the `a=1|b=2` tail)
-  ///
-  /// Keys are emitted in a deterministic order (fields then variables, each
-  /// sorted by name). Pass two empty maps to get `nil` back (signals "no
-  /// request body").
-  ///
-  /// - Returns: msgpack-encoded `Data`, or `nil` if both maps are empty.
-  @available(
-    *, deprecated,
-    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this"
-  )
-  public static func encode(fields: [String: String], variables: [String: String]) -> Data? {
-    encodeValue(fields: fields, variables: variables).map { MsgPack.encode($0) }
-  }
-
-  /// Encode form fields only (no URL variables) into the node's msgpack format.
-  ///
-  /// Convenience over ``encode(fields:variables:)`` for the common form-only
-  /// path. Pass `[:]` to get `nil` back (signals "no request body").
-  ///
-  /// - Returns: msgpack-encoded `Data`, or `nil` if `fields` is empty.
-  @available(
-    *, deprecated,
-    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this"
-  )
-  public static func encodeFields(_ fields: [String: String]) -> Data? {
-    encode(fields: fields, variables: [:])
-  }
-
   /// Build the request data as an INLINE msgpack map (`field_*`/`var_*` → value),
   /// for submission via `Link.request(path:, nativeValue:)`.
   ///
@@ -232,10 +164,9 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// packs the request as `msgpack([timestamp, pathHash, data])` and embeds `nativeValue` inline,
   /// so a Python node (`Node.py`) reads it as a `dict` and handles the `field_*`/`var_*` keys.
   ///
-  /// Don't send the result of ``encode(fields:variables:)`` through `Link.request(path:, data:)`.
-  /// `encode` returns `Data` that is already msgpack, and the `data:` overload wraps it again as a
-  /// msgpack `.bytes` value, so a Python node sees `bytes` and drops every field. `encode` and
-  /// `encodeFields` are for a custom host that expects a pre-packed blob.
+  /// Don't pack the map yourself and send it through `Link.request(path:, data:)`: that overload
+  /// wraps `Data` as a msgpack `.bytes` value, so a Python node sees `bytes` and drops every
+  /// field.
   ///
   /// Keys are emitted deterministically: fields, then variables, each sorted.
   ///

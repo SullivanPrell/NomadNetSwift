@@ -371,151 +371,12 @@ final class PageHistoryTests: XCTestCase {
   }
 }
 
-// MARK: - PageRequest tests
-
-final class PageRequestTests: XCTestCase {
-
-  private let validHash = "abc123def456789012abcdef01234567"
-
-  func testPageRequestHoldsURL() {
-    let url = NomadNetURL.parse(validHash)!
-    let req = PageRequest(url: url)
-    XCTAssertEqual(req.url, url)
-  }
-
-  func testPageRequestDefaultFieldsEmpty() {
-    let url = NomadNetURL.parse(validHash)!
-    let req = PageRequest(url: url)
-    XCTAssertTrue(req.fields.isEmpty)
-  }
-
-  func testPageRequestWithFields() {
-    let url = NomadNetURL.parse(validHash)!
-    let req = PageRequest(url: url, fields: ["name": "alice", "msg": "hello"])
-    XCTAssertEqual(req.fields["name"], "alice")
-    XCTAssertEqual(req.fields["msg"], "hello")
-  }
-
-  func testPageRequestHasTimestamp() {
-    let before = Date()
-    let url = NomadNetURL.parse(validHash)!
-    let req = PageRequest(url: url)
-    let after = Date()
-    XCTAssertTrue(req.timestamp >= before)
-    XCTAssertTrue(req.timestamp <= after)
-  }
-}
-
 // MARK: - Field encoding tests
 
-@available(*, deprecated, message: "Exercises the deprecated Data encoders.")
 final class FieldEncodingTests: XCTestCase {
 
-  // The Python browser sends request_data as a dict with keys:
-  //   "field_<name>" for form field values
-  //   "var_<name>"   for URL variable values
-  // The dict is passed as the `data` parameter to link.request().
-  // In Swift, this is encoded as msgpack.
-
-  func testEncodeEmptyFieldsIsNil() {
-    // Empty fields → nil data (no request body)
-    let data = NomadNetBrowser.encodeFields([:])
-    XCTAssertNil(data)
-  }
-
-  func testEncodeSingleFieldProducesData() {
-    let data = NomadNetBrowser.encodeFields(["name": "alice"])
-    XCTAssertNotNil(data)
-  }
-
-  func testEncodeFieldsRoundTrips() {
-    // Encode then decode back through MsgPack to verify correctness
-    let fields = ["name": "alice", "msg": "hello"]
-    let data = NomadNetBrowser.encodeFields(fields)
-    XCTAssertNotNil(data)
-
-    // Decode and verify all keys have "field_" prefix
-    if let data {
-      let decoded = try? MsgPack.decode(data)
-      guard case .map(let pairs) = decoded else {
-        XCTFail("Expected map value")
-        return
-      }
-      let dict = Dictionary(
-        uniqueKeysWithValues: pairs.compactMap { (k, v) -> (String, String)? in
-          guard case .string(let key) = k, case .string(let val) = v else { return nil }
-          return (key, val)
-        })
-      XCTAssertEqual(dict["field_name"], "alice")
-      XCTAssertEqual(dict["field_msg"], "hello")
-    }
-  }
-
-  func testEncodeMultipleFieldsHasFieldPrefix() {
-    let data = NomadNetBrowser.encodeFields(["username": "bob"])
-    XCTAssertNotNil(data)
-    if let data {
-      let decoded = try? MsgPack.decode(data)
-      guard case .map(let pairs) = decoded else {
-        XCTFail("Expected map value")
-        return
-      }
-      let keys = pairs.compactMap { k, _ -> String? in
-        guard case .string(let key) = k else { return nil }
-        return key
-      }
-      XCTAssertTrue(keys.contains("field_username"))
-    }
-  }
-
-  // MARK: - encode(fields:variables:)
-
-  // The combined encoder emits "field_<name>" for form fields and "var_<name>"
-  // for URL variables, matching Python's request_data dict.
-
-  private func decodeStringMap(_ data: Data?) -> [String: String]? {
-    guard let data, let decoded = try? MsgPack.decode(data),
-      case .map(let pairs) = decoded
-    else { return nil }
-    return Dictionary(
-      uniqueKeysWithValues: pairs.compactMap { (k, v) -> (String, String)? in
-        guard case .string(let key) = k, case .string(let val) = v else { return nil }
-        return (key, val)
-      })
-  }
-
-  func testEncodeEmptyFieldsAndVariablesIsNil() {
-    XCTAssertNil(NomadNetBrowser.encode(fields: [:], variables: [:]))
-  }
-
-  func testEncodeVariablesOnlyHasVarPrefix() {
-    let dict = decodeStringMap(NomadNetBrowser.encode(fields: [:], variables: ["a": "1"]))
-    XCTAssertEqual(dict?["var_a"], "1")
-  }
-
-  func testEncodeBothFieldsAndVariables() {
-    let dict = decodeStringMap(
-      NomadNetBrowser.encode(
-        fields: ["name": "alice"],
-        variables: ["city": "NYC"]
-      ))
-    XCTAssertEqual(dict?["field_name"], "alice")
-    XCTAssertEqual(dict?["var_city"], "NYC")
-    XCTAssertEqual(dict?.count, 2)
-  }
-
-  func testEncodeFieldsConvenienceMatchesCombined() {
-    // encodeFields(x) must equal encode(fields: x, variables: [:])
-    let viaConvenience = NomadNetBrowser.encodeFields(["msg": "hi"])
-    let viaCombined = NomadNetBrowser.encode(fields: ["msg": "hi"], variables: [:])
-    XCTAssertEqual(viaConvenience, viaCombined)
-  }
-
-  // MARK: - encodeValue(fields:variables:)
-
-  // Fields go to a NomadNet node as an inline map: `encodeValue` returns a `.map` for
-  // `Link.request(path:, nativeValue:)`, which a Python node reads as a dict. Passing `encode(...)`
-  // through `Link.request(data:)` packs the map twice, and the node drops the fields.
+  // `encodeValue` returns the inline map a Python node reads as its `request_data` dict:
+  // "field_<name>" for form fields, "var_<name>" for URL variables.
 
   func testEncodeValueEmptyIsNil() {
     XCTAssertNil(NomadNetBrowser.encodeValue(fields: [:], variables: [:]))
@@ -541,14 +402,6 @@ final class FieldEncodingTests: XCTestCase {
     XCTAssertEqual(dict["field_name"], "alice")
     XCTAssertEqual(dict["var_city"], "NYC")
     XCTAssertEqual(dict.count, 2)
-  }
-
-  @available(*, deprecated, message: "Compares against the deprecated encoder.")
-  func testEncodeValueMatchesEncodeWhenPacked() {
-    // encodeValue(...) packed == encode(...): same bytes, just not pre-packed.
-    let value = NomadNetBrowser.encodeValue(fields: ["a": "1"], variables: [:])
-    let packed = value.map { MsgPack.encode($0) }
-    XCTAssertEqual(packed, NomadNetBrowser.encode(fields: ["a": "1"], variables: [:]))
   }
 }
 
@@ -617,10 +470,6 @@ final class NomadNetBrowserStateTests: XCTestCase {
   func testBrowserDefaultTimeoutIs10() {
     let browser = NomadNetBrowser()
     XCTAssertEqual(browser.timeout, 10.0, accuracy: 0.001)
-  }
-
-  func testBrowserDefaultPathConstant() {
-    XCTAssertEqual(NomadNetBrowser.defaultPath, "/page/index.mu")
   }
 }
 

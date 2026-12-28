@@ -39,10 +39,6 @@ public enum CBOR: Sendable {
     case bool(Bool)
     case null
 
-    // Convenience integer initialiser from Int
-    /// Returns an unsigned-integer value holding `n`.
-    public static func uint(_ n: Int) -> Value { .uint(UInt64(n)) }
-
     // Equatable conformance for map (ordered comparison)
     /// Returns whether two values hold the same CBOR data.
     public static func == (lhs: Value, rhs: Value) -> Bool {
@@ -70,7 +66,6 @@ public enum CBOR: Sendable {
     case unexpectedEndOfData
     case unsupportedType(UInt8)
     case invalidUTF8
-    case trailingData
     /// Arrays and maps nest more than 100 levels deep.
     case nestingTooDeep
   }
@@ -130,14 +125,11 @@ public enum CBOR: Sendable {
   /// (`cbor.py:226`), which Python applies only to tags (`cbor.py:364`).
   private static let maxDepth = 100
 
-  /// Decode CBOR bytes to a `Value`.
+  /// Decode CBOR bytes to a `Value`, ignoring anything after the first item.
   /// - Throws: `CBORError` if the data is malformed or unsupported.
   public static func decode(_ data: Data) throws -> Value {
     var cursor = data.startIndex
-    let value = try decode(data: data, cursor: &cursor)
-    // Allow trailing zeros (some implementations add them) but not meaningful data
-    while cursor < data.endIndex, data[cursor] == 0 { cursor = data.index(after: cursor) }
-    return value
+    return try decode(data: data, cursor: &cursor)
   }
 
   private static func decode(data: Data, cursor: inout Data.Index, depth: Int = 0) throws -> Value {
@@ -249,16 +241,6 @@ public enum CBOR: Sendable {
 
   // MARK: - Multi-item decode
 
-  /// Decode every consecutive CBOR value in `data` and return them as an array.
-  ///
-  /// Used by history loading, where each log entry is an independently encoded CBOR item
-  /// appended to a flat file (same layout as Python `cbor.encode` / `cbor.load` streams).
-  public static func decodeAll(_ data: Data) throws -> [Value] {
-    let decoded = decodeValidPrefix(data)
-    if let error = decoded.error { throw error }
-    return decoded.values
-  }
-
   /// Decodes concatenated items up to the first one that fails, and returns that failure.
   ///
   /// Mirrors NomadNet's history reader, which keeps the records before a cut-off one
@@ -267,11 +249,6 @@ public enum CBOR: Sendable {
     var results: [Value] = []
     var cursor = data.startIndex
     while cursor < data.endIndex {
-      // Skip null-padding bytes that some encoders append
-      while cursor < data.endIndex && data[cursor] == 0 {
-        cursor = data.index(after: cursor)
-      }
-      if cursor >= data.endIndex { break }
       do { results.append(try decode(data: data, cursor: &cursor)) } catch {
         return (results, error)
       }

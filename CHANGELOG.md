@@ -5,10 +5,42 @@ All notable changes to NomadNetSwift are documented here. This project follows
 
 ## [Unreleased]
 
+Requires ReticulumSwift 2.0.0.
+
 ### Added
 
 - A code wiki, built from DocC: `make docs`. The usage guide is now an article in
   `Sources/NomadNet/NomadNet.docc`.
+- `RRCHubError` describes itself: `localizedDescription` is a sentence an app can show.
+
+### Fixed
+
+- **Sending blank text to a room threw `messageTooLong`.** It throws the new
+  `RRCHubError.emptyMessage`, as Python does (`RRC.py:662-663`).
+- **A hub whose manager has no identity sent envelopes with an empty sender.** Joining, sending,
+  pinging and commands now throw `RRCHubError.identityUnavailable`, and leaving a room only
+  removes it locally.
+- `CBOR.decodeValidPrefix` dropped items that encode the integer zero.
+- **A hub notice or error without a room reached `onMessageCallback` with no room.** It now names
+  the open room, which already had it in its messages (`RRC.py:857-876`).
+
+### Removed
+
+These are breaking changes.
+
+- `NomadNetBrowser.encode(fields:variables:)` and `encodeFields(_:)`, deprecated since 1.6.0.
+  Pass `encodeValue(fields:variables:)` to `Link.request(path:nativeValue:)`.
+- `MicronParser.parse(_:)`, deprecated since 1.2.0. Use `parsePage(_:).nodes`.
+- `RRCHub._onPacket(_:)`, `_msgFromEntry(room:entry:)` and `_persistableRoom(_:)`, deprecated since
+  1.2.0. Use the names without the underscore.
+- `RRC.Envelope`, `makeEnvelope`, `RRC.encode`, `RRC.decode` and `RRC.DecodeError`. `RRCHub`
+  builds and reads its own envelopes and never used them.
+- `PageRequest`, `NomadNetBrowser.defaultPath` and `NNNode.defaultPagePath`. Use
+  `NomadNetURL.defaultPath`.
+- `NNNode.jobInterval` and `NNNode.aspectFilter`, which nothing read.
+- `CBOR.decodeAll`, `CBOR.Value.uint(_: Int)` and `CBORError.trailingData`. Python's decoder
+  ignores data after the first item, and so does `CBOR.decode`. Use `decodeValidPrefix` for a
+  stream of items.
 
 ## [2.3.2] - RRC on slow links
 

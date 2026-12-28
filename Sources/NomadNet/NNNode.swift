@@ -28,25 +28,12 @@ import Foundation
 /// Unit-test friendly: all request routing is exercisable without a live transport.
 public class NNNode {
 
-  // MARK: - Constants (Python: Node.JOB_INTERVAL, START_ANNOUNCE_DELAY)
-
-  /// Background job run interval in seconds.
-  ///
-  /// Python: `JOB_INTERVAL = 5`.
-  public static let jobInterval: TimeInterval = 5
+  // MARK: - Constants
 
   /// Delay before the initial startup announce, in seconds.
   ///
   /// Python: `START_ANNOUNCE_DELAY = 6`.
   public static let startAnnounceDelay: TimeInterval = 6
-
-  /// Combined aspect string for NomadNet node destinations.
-  ///
-  /// Python: `Destination(identity, IN, SINGLE, "nomadnetwork", "node")`.
-  public static let aspectFilter: String = "nomadnetwork.node"
-
-  /// The default index page path requested by browsers with no explicit path.
-  public static let defaultPagePath: String = "/page/index.mu"
 
   // MARK: - Default page Micron content
 
@@ -150,7 +137,7 @@ public class NNNode {
   ///
   /// Dispatch order:
   /// 1. Registered handler for `path` → returns its output.
-  /// 2. `path == defaultPagePath` and no handler → returns `defaultIndexPage` bytes.
+  /// 2. `path == NomadNetURL.defaultPath` and no handler → returns `defaultIndexPage` bytes.
   /// 3. Otherwise → `nil` (request not found / denied by caller).
   ///
   /// Python: `serve_page(path, data, request_id, link_id, remote_identity, requested_at)`
@@ -158,7 +145,7 @@ public class NNNode {
     if let h = pageHandlers[path] {
       return h(requestData)
     }
-    if path == Self.defaultPagePath {
+    if path == NomadNetURL.defaultPath {
       return Self.defaultIndexPage.data(using: .utf8)
     }
     return nil

@@ -285,17 +285,6 @@ public struct MicronParser: Sendable {
     )
   }
 
-  /// Parse a complete Micron document and return its AST only.
-  ///
-  /// - Parameter markup: Raw Micron markup text.
-  /// - Returns: Array of `MicronNode` values representing the document.
-  @available(
-    *, deprecated, message: "Use parsePage(_:) — parse(_:) discards page colors and anchors"
-  )
-  public static func parse(_ markup: String) -> [MicronNode] {
-    parsePage(markup).nodes
-  }
-
   // MARK: - Page color directives
 
   /// Extract a page-level color directive value (`#!fg=` / `#!bg=`).

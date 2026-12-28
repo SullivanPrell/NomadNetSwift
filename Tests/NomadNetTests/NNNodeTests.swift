@@ -16,25 +16,10 @@ import XCTest
 
 final class NNNodeConstantsTests: XCTestCase {
 
-  /// Pins the job interval to the value the reference uses.
-  ///
-  /// Python: Node.JOB_INTERVAL = 5
-  func testJobInterval() { XCTAssertEqual(NNNode.jobInterval, 5) }
-
   /// Pins the start announce delay to the value the reference uses.
   ///
   /// Python: Node.START_ANNOUNCE_DELAY = 6
   func testStartAnnounceDelay() { XCTAssertEqual(NNNode.startAnnounceDelay, 6) }
-
-  /// Pins the aspect filter to the destination aspects the reference uses.
-  ///
-  /// Python: destination aspects "nomadnetwork", "node" → "nomadnetwork.node"
-  func testAspectFilter() { XCTAssertEqual(NNNode.aspectFilter, "nomadnetwork.node") }
-
-  /// Pins the default page path to the value the reference uses.
-  ///
-  /// Python: "/page/index.mu"
-  func testDefaultPagePath() { XCTAssertEqual(NNNode.defaultPagePath, "/page/index.mu") }
 }
 
 // MARK: - NNNode creation
