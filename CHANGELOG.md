@@ -29,6 +29,8 @@ These are breaking changes.
 - `NomadNetBrowser.encode(fields:variables:)` and `encodeFields(_:)`, deprecated since 1.6.0.
   Pass `encodeValue(fields:variables:)` to `Link.request(path:nativeValue:)`.
 - `MicronParser.parse(_:)`, deprecated since 1.2.0. Use `parsePage(_:).nodes`.
+- `RRCHub._onPacket(_:)`, `_msgFromEntry(room:entry:)` and `_persistableRoom(_:)`, deprecated since
+  1.2.0. Use the names without the underscore.
 - `RRC.Envelope`, `makeEnvelope`, `RRC.encode`, `RRC.decode` and `RRC.DecodeError`. `RRCHub`
   builds and reads its own envelopes and never used them.
 - `PageRequest`, `NomadNetBrowser.defaultPath` and `NNNode.defaultPagePath`. Use

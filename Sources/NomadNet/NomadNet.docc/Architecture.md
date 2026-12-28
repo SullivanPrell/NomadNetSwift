@@ -15,7 +15,6 @@ How the package is organized, and where to make a change.
 | `RRC.swift` | ``RRC`` wire format, ``RRCHub``, and ``RRCManager`` |
 | `CBOR.swift` | ``CBOR``: the encoding RRC uses on the wire |
 | `NomadNetUtil.swift` | ``NomadNetUtil``: cleaning names and markup from peers |
-| `DeprecatedNames.swift` | Old names that forward to the current ones |
 
 ## The app supplies the network
 
