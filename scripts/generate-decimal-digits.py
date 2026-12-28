@@ -132,8 +132,7 @@ if __name__ == "__main__":
 #   swiftc -O -o digits-check Sources/NomadNet/PythonDecimalDigits.swift main.swift
 #   ./digits-check expected.txt
 #
-# A run on 2026-10-07 checked 1,112,064 scalars against 760 digits: the table was wrong for none,
-# and the standard library was wrong for U+11DE0 to U+11DE9.
+# Swift's standard library is wrong for U+11DE0 to U+11DE9.
 #
 # import Foundation
 #

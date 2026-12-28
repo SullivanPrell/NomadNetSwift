@@ -8,43 +8,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //===----------------------------------------------------------------------===//
 
-/// Pure-Swift port of the Python `MicronParser` (NomadNet textui/MicronParser.py).
-///
-/// # Micron markup summary
-///
-/// ## Line-level directives (first character of the raw line)
-/// | First char | Meaning |
-/// |---|---|
-/// | `#` | Comment—line is discarded |
-/// | `\` | Escape—the `\` is stripped; remainder rendered literally (no further markup) |
-/// | `<` | Section reset—depth becomes 0; rest of line is re-parsed |
-/// | `>`, `>>`, `>>>` | Heading level 1/2/3 |
-/// | `-` or `-x` | Horizontal rule (optional char after `-`, default `─`) |
-/// | `` `= `` | Toggle literal mode |
-/// | `` `t `` | Toggle table mode (buffers rows until second `` `t ``) |
-/// | `` `{ `` | Partial (transclusion) |
-///
-/// ## Inline formatting (`` ` `` introduces the next command character)
-/// | Sequence | Meaning |
-/// |---|---|
-/// | `` `! `` | Toggle bold |
-/// | `` `_ `` | Toggle underline |
-/// | `` `* `` | Toggle italic |
-/// | `` `F `` *rgb* | Set foreground color (3-digit hex) |
-/// | `` `FT `` *rrggbb* | Set foreground color (6-digit hex) |
-/// | `` `f `` | Reset foreground to default |
-/// | `` `B `` *rgb* | Set background color (3-digit hex) |
-/// | `` `BT `` *rrggbb* | Set background color (6-digit hex) |
-/// | `` `b `` | Reset background to default |
-/// | `` `` `` `` | Reset all formatting (bold/underline/italic + colors + alignment) |
-/// | `` `c `` | Align center |
-/// | `` `l `` | Align left |
-/// | `` `r `` | Align right |
-/// | `` `a `` | Reset alignment to default (left) |
-/// | `` `:<name> `` | Anchor declaration |
-/// | `` `[label`url`fields] `` | Link |
-/// | `` `<flags\|name`data> `` | Form field |
-
 import Foundation
 
 extension String {
@@ -86,9 +49,6 @@ private struct ParseState: Sendable {
   // Alignment
   var alignment: MicronAlignment = .left
   var defaultAlignment: MicronAlignment = .left
-
-  // Radio button groups (name → existing group tag)
-  var radioGroups: [String: Int] = [:]
 
   // Anchor names declared but not yet bound to a produced row
   // (MicronParser.py "pending_anchors", bound at :126-131).
@@ -140,7 +100,7 @@ public struct MicronPage: Equatable, Sendable {
   /// (the Python `anchors[name] = row_index` mapping).
   ///
   /// Rows bound by an
-  /// explicit `` `:name `` declaration are immediately preceded by a
+  /// explicit anchor declaration are immediately preceded by a
   /// zero-width `.anchor` marker node; heading slugs bind to the
   /// `.heading` node itself, which carries the slug.
   public let anchors: [String: Int]
@@ -153,7 +113,7 @@ public struct MicronPage: Equatable, Sendable {
 
   /// Whether each collapsible heading starts collapsed, by its index into `nodes`.
   ///
-  /// `` `-> `` starts collapsed and `` `+> `` open. Python: `attrmaps.collapsibles`.
+  /// `->` starts collapsed and `+>` open. Python: `attrmaps.collapsibles`.
   /// A collapsed heading hides the rows after it up to the next heading at its depth or
   /// shallower.
   public let collapsibles: [Int: Bool]
@@ -272,8 +232,8 @@ public struct MicronParser: Sendable {
       let line = Array(rawLine)
       let produced: [MicronNode]
       if line.isEmpty {
-        // Python renders empty lines as urwid.Text("")—a produced
-        // row, so pending anchors bind to it (MicronParser.py:120-131).
+        // Python renders empty lines as urwid.Text(""), a produced row, so
+        // pending anchors bind to it (MicronParser.py:120-131).
         produced = [.emptyLine]
       } else {
         produced = parseLine(line, state: &state)
@@ -561,7 +521,7 @@ public struct MicronParser: Sendable {
     var escape = preEscape
     var i = 0
 
-    // Helper—flush the current text accumulator into a span
+    // Helper: flush the current text accumulator into a span
     func flushPart() {
       if !part.isEmpty {
         output.append(.text(String(part), style: state.currentStyle()))
@@ -720,7 +680,7 @@ public struct MicronParser: Sendable {
 
   // MARK: - Sub-parsers
 
-  /// Parse a partial descriptor after the opening `` `{ ``.
+  /// Parse a partial descriptor after its opening brace.
   ///
   /// Format: `url\`refresh\`fields}`
   private static func parsePartial(_ s: [Unicode.Scalar]) -> MicronPartial? {
@@ -754,7 +714,7 @@ public struct MicronParser: Sendable {
     return MicronPartial(url: url, refreshInterval: refresh, fields: fieldList(fieldsComponent))
   }
 
-  /// Parse an image after the opening `` `( ``: `alt\`key=value\`…\`url)`.
+  /// Parse an image after its opening parenthesis.
   ///
   /// Python: `parse_image` (MicronParser.py:221-283), which drops a line with no `)` past
   /// its start or with no backtick.
@@ -787,9 +747,9 @@ public struct MicronParser: Sendable {
 
   /// Parse a link after the opening `[`.
   ///
-  /// Format: `label\`url\`fields]`—returns (link, charactersConsumed). The link is `nil`
-  /// when the markup has an empty URL or more than three parts, which Python consumes
-  /// without output (MicronParser.py:1056-1074).
+  /// Format: `label\`url\`fields]`: returns (link, charactersConsumed). The link is
+  /// `nil` when the markup has an empty URL or more than three parts, which Python
+  /// consumes without output (MicronParser.py:1056-1074).
   private static func parseLink(
     line: [Unicode.Scalar],
     afterBracket: Int,
@@ -835,7 +795,7 @@ public struct MicronParser: Sendable {
 
   /// Parse a form field after the opening `<`.
   ///
-  /// Format: `flags|name\`data>`—returns (field, charactersConsumed).
+  /// Format: `flags|name\`data>`: returns (field, charactersConsumed).
   private static func parseField(
     line: [Unicode.Scalar],
     afterBracket: Int,

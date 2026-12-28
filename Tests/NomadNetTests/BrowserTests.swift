@@ -83,12 +83,12 @@ final class NomadNetURLTests: XCTestCase {
   }
 
   func testParseTooShortHashReturnsNil() {
-    // 20 chars—too short for a 16-byte (32-hex) hash
+    // 20 chars: too short for a 16-byte (32-hex) hash
     XCTAssertNil(NomadNetURL.parse("abc123def456789012ab"))
   }
 
   func testParseTooLongHashReturnsNil() {
-    // 34 chars—too long for a 16-byte (32-hex) hash
+    // 34 chars: too long for a 16-byte (32-hex) hash
     XCTAssertNil(NomadNetURL.parse("abc123def456789012abcdef012345670a"))
   }
 
@@ -106,7 +106,8 @@ final class NomadNetURLTests: XCTestCase {
   }
 
   func testParseVeryLongHashComponentReturnsNil() {
-    // 40 hex chars = 20 bytes—wrong length (need exactly 16 bytes / 32 hex chars)
+    // 40 hex chars = 20 bytes: wrong length (need exactly 16 bytes / 32 hex
+    // chars)
     let longHash = String(repeating: "a", count: 40)
     XCTAssertNil(NomadNetURL.parse(longHash))
   }
@@ -469,8 +470,8 @@ final class FieldEncodingTests: XCTestCase {
 
   // MARK: - encode(fields:variables:)
 
-  // The combined encoder emits "field_<name>" for form fields and
-  // "var_<name>" for URL variables—matching Python's request_data dict.
+  // The combined encoder emits "field_<name>" for form fields and "var_<name>"
+  // for URL variables, matching Python's request_data dict.
 
   private func decodeStringMap(_ data: Data?) -> [String: String]? {
     guard let data, let decoded = try? MsgPack.decode(data),
@@ -510,21 +511,18 @@ final class FieldEncodingTests: XCTestCase {
     XCTAssertEqual(viaConvenience, viaCombined)
   }
 
-  // MARK: - encodeValue(fields:variables:)  (bug 008 fix)
+  // MARK: - encodeValue(fields:variables:)
 
-  // The INLINE-map encoder is the correct way to submit fields to a NomadNet node:
-  // it returns a `.map` MsgPack.Value to embed via `Link.request(path:, nativeValue:)`,
-  // so a Python node reads it as a dict. `encode(...) -> Data` + `Link.request(data:)`
-  // double-packs (the Data is re-wrapped as a msgpack `.bytes`) and the node drops the
-  // fields—see swift_devel/bugs/008.
+  // Fields go to a NomadNet node as an inline map: `encodeValue` returns a `.map` for
+  // `Link.request(path:, nativeValue:)`, which a Python node reads as a dict. Passing `encode(...)`
+  // through `Link.request(data:)` packs the map twice, and the node drops the fields.
 
   func testEncodeValueEmptyIsNil() {
     XCTAssertNil(NomadNetBrowser.encodeValue(fields: [:], variables: [:]))
   }
 
   func testEncodeValueReturnsInlineMapNotBytes() {
-    // The crux of the fix: the value must be a `.map` (inline), NOT `.bytes`
-    // (already-packed). A `.bytes` here is exactly the double-pack bug.
+    // The value must be an inline `.map`. A `.bytes` here means the map was packed twice.
     guard
       let value = NomadNetBrowser.encodeValue(
         fields: ["name": "alice"], variables: ["city": "NYC"]
@@ -547,7 +545,7 @@ final class FieldEncodingTests: XCTestCase {
 
   @available(*, deprecated, message: "Compares against the deprecated encoder.")
   func testEncodeValueMatchesEncodeWhenPacked() {
-    // encodeValue(...) packed == encode(...)—same bytes, just not pre-packed.
+    // encodeValue(...) packed == encode(...): same bytes, just not pre-packed.
     let value = NomadNetBrowser.encodeValue(fields: ["a": "1"], variables: [:])
     let packed = value.map { MsgPack.encode($0) }
     XCTAssertEqual(packed, NomadNetBrowser.encode(fields: ["a": "1"], variables: [:]))
@@ -566,7 +564,7 @@ final class ContentDetectionTests: XCTestCase {
   }
 
   func testEmptyDataIsPageContent() {
-    // Empty response—treat as page content (blank page)
+    // Empty response: treat as page content (blank page)
     XCTAssertTrue(NomadNetBrowser.isPageContent(data: Data()))
   }
 

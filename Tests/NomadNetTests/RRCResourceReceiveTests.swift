@@ -136,7 +136,7 @@ final class RRCResourceReceiveTests: XCTestCase {
   func testResourceConcludedSizeMismatchIgnored() {
     let (h, _) = makeHub()
     let payload = Data("Welcome!".utf8)
-    // Expectation size deliberately wrong → no match → treated as blob → ignored.
+    // Wrong expectation size → no match → treated as blob → ignored.
     storeExpectation(h, rid: Data([6]), kind: RRC.ResKind.motd, size: payload.count + 99)
     h.resourceConcluded(payload: payload)
     XCTAssertNil(h.motd)

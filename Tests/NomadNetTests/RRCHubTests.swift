@@ -191,19 +191,15 @@ final class RRCHubInitTests: XCTestCase {
     XCTAssertEqual(h.status, .disconnected)
   }
 
-  // Regression for bug 007: `connect()` acquired the hub's non-recursive NSLock
-  // and, while holding it, called `setStatus`, which re-acquired the SAME lock →
-  // self-deadlock. `connect()` never returned, so no real link was ever opened.
-  // Every prior RRC test drove the hub via the `sendHook`/`onPacket` seam and
-  // never exercised the real connect() path, so the deadlock went uncaught.
-  // Run connect() off-thread with a timeout: pre-fix this hangs and the
-  // expectation is never fulfilled (clean failure, not a wedged suite).
+  // `connect()` must not call `setStatus` while it holds the hub's lock: the lock
+  // isn't recursive. It runs off-thread with a timeout, so a deadlock fails this
+  // test instead of hanging the suite.
   func testConnectReturnsAndDoesNotDeadlock() {
     let h = makeHub()
     XCTAssertEqual(h.status, .disconnected)
     let returned = expectation(description: "connect() returns without deadlocking")
     DispatchQueue.global().async {
-      h.connect()  // pre-fix: deadlocks here forever
+      h.connect()
       returned.fulfill()
     }
     wait(for: [returned], timeout: 5)
@@ -818,7 +814,7 @@ final class RRCHubOutboundTests: XCTestCase {
     let h = makeHub()
     h.sendHook = { _ in }
     try h.sendCommand(text: "/list")
-    // No assertion needed—just verify it doesn't throw
+    // No assertion needed: just verify it doesn't throw
   }
 
   func testSendCommandNonSlashThrows() {
@@ -1132,7 +1128,7 @@ final class RRCManagerPersistenceTests: XCTestCase {
   }
 }
 
-// MARK: - RRCHub history behaviour (Phase 22)
+// MARK: - RRCHub history behavior
 // Tests for perRoomCap, filterHistory, ephemeralNoticesTimeout, cleanHistory,
 // per-room cap trimming in recordMessage/recordSystem, and loadHistory filter+cap.
 
@@ -1246,7 +1242,7 @@ final class RRCHubHistoryBehaviorTests: XCTestCase {
       msg: RRCMessage(
         kind: "system", room: "gr", src: nil, nick: nil, text: "joined", ts: baseTs + 1))
 
-    // Reader: filter = true (default)—system messages should be dropped
+    // Reader: filter = true (default): system messages should be dropped
     let rMgr = RRCManager(identity: Identity(), storagePath: dir)
     let rHub = rMgr.addHub(hash: Data(repeating: 0xAB, count: 16))
     _ = rHub.addRoom("gr")
@@ -1322,12 +1318,9 @@ final class RRCHubHistoryBehaviorTests: XCTestCase {
     XCTAssertEqual(msgs[1].text, "m4")
   }
 
-  /// Regression test for Python NomadNet RRC commit bec78cf:
-  /// "RRC: filter and *then* apply the history cap".
+  /// Loading history filters first, then applies the cap, as Python does.
   ///
-  /// If a room has 3 msgs + 2 system entries and cap=2, after filtering
-  /// 3 real messages remain; cap should keep the last 2 of those, not 2
-  /// of the 5 pre-filter entries.
+  /// With 3 messages, 2 system entries and a cap of 2, the last 2 of the 3 messages remain.
   func testLoadHistoryFiltersBeforeApplyingCap() throws {
     let dir = URL(fileURLWithPath: NSTemporaryDirectory())
       .appendingPathComponent("rrc_lh_filtercap_\(UUID().uuidString)")
@@ -1408,9 +1401,9 @@ final class RRCHubHistoryBehaviorTests: XCTestCase {
   func testCleanHistoryDoesNotCleanNonEphemeralMessages() {
     let mgr = makeManager()
     let h = mgr.addHub(hash: Data(repeating: 0xCD, count: 16))
-    mgr.rrcEphemeralNoticesTimeoutOverride = 0.001  // very short—everything old gets swept
+    mgr.rrcEphemeralNoticesTimeoutOverride = 0.001  // very short: everything old gets swept
     _ = h.addRoom("ne")
-    // A "msg" kind message with a very old timestamp—should NOT be swept
+    // A "msg" kind message with a very old timestamp, which should NOT be swept
     let oldTs = Int64((Date().timeIntervalSince1970 - 9999.0) * 1000)
     h.testInjectMessage(
       room: "ne",
@@ -1439,7 +1432,8 @@ final class RRCHubHistoryBehaviorTests: XCTestCase {
         src: nil, nick: nil, text: "x", ts: oldTs))
     h.cleanHistory()
 
-    // Inject "x2" (also old) immediately after—clock just updated, cooldown not expired
+    // Inject "x2" (also old) immediately after: clock just updated, cooldown not
+    // expired
     h.testInjectMessage(
       room: "cool",
       msg: RRCMessage(
@@ -1465,10 +1459,9 @@ final class RRCHubHistoryBehaviorTests: XCTestCase {
 
 // MARK: - Deprecated 1.2.0 spellings
 
-/// Pins the 1.2.0 method names that the style-guide renames replaced.
+/// Pins the deprecated aliases in `DeprecatedNames.swift`.
 ///
-/// Each deprecated alias must forward to the renamed method, so code written against 1.2.0
-/// compiles unchanged and behaves the same.
+/// Each alias must forward to the renamed method and behave the same.
 @available(*, deprecated, message: "Exercises deprecated aliases.")
 final class RRCHubDeprecatedNameAliasTests: XCTestCase {
   func testOnPacketAliasDeliversTheMessage() {

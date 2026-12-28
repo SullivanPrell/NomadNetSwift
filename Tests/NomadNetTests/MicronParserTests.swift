@@ -467,7 +467,8 @@ final class MicronParserTests: XCTestCase {
   }
 
   func testLinkEmptyURLProducesNoLink() {
-    // `[label``]—empty URL: Python consumes it with no output (MicronParser.py:1074)
+    // `[label``], empty URL: Python consumes it with no output
+    // (MicronParser.py:1074)
     let spans = assertSingleLine(parse("`[label``]after"))
     XCTAssertEqual(spans, [.text("after", style: .default)])
   }
@@ -833,8 +834,9 @@ final class MicronParserTests: XCTestCase {
   func testLineWithOnlyFormattingCodeProducesEmptySpan() {
     // A line that is only a formatting command (no visible text) still should not crash
     let nodes = parse("`c")
-    // The alignment command set center but produced no text span—no node
-    // This is implementation-defined; just ensure no crash
+    // The alignment command set center but produced no text span, so there is
+    // no node. This is implementation-defined, so this only checks that it
+    // doesn't crash.
     _ = nodes
   }
 
@@ -942,7 +944,7 @@ final class MicronParserTests: XCTestCase {
 
 // MARK: - Page-level parse results (MicronPage)
 
-/// Tests for `MicronParser.parsePage(_:)`—the page-level seam that carries
+/// Tests for `MicronParser.parsePage(_:)`: the page-level seam that carries
 /// `#!bg=` / `#!fg=` page colors (Browser.py:1247-1267) and the anchors map
 /// (MicronParser.py:126-131) alongside the node tree.
 final class MicronPageTests: XCTestCase {
@@ -950,8 +952,8 @@ final class MicronPageTests: XCTestCase {
   // MARK: Page color directives (#!bg= / #!fg=)
 
   func testPageColorDirectivesExtracted() {
-    // Browser.py:1247-1267—value runs from the directive to the next
-    // newline and is accepted only at exactly 3 or 6 characters.
+    // Browser.py:1247-1267: value runs from the directive to the next newline
+    // and is accepted only at exactly 3 or 6 characters.
     let page = MicronParser.parsePage("#!bg=222\n#!fg=ddd\nHello")
     XCTAssertEqual(page.backgroundColor, .rgb3(r: 2, g: 2, b: 2))
     XCTAssertEqual(page.foregroundColor, .rgb3(r: 13, g: 13, b: 13))
@@ -1061,7 +1063,7 @@ final class MicronAnchorTests: XCTestCase {
 
   func testHeadingSlugRegisteredAsAnchor() {
     // Heading slugs bind to the heading row itself (MicronParser.py:308-311
-    // pending + :126-131 binding); no separate marker node is emitted—the
+    // pending + :126-131 binding); no separate marker node is emitted: the
     // .heading node carries its slug.
     let page = MicronParser.parsePage(">My Heading\nbody")
     XCTAssertEqual(page.anchors["my-heading"], 0)
@@ -1081,7 +1083,7 @@ final class MicronAnchorTests: XCTestCase {
   }
 
   func testDuplicateAnchorFirstDeclarationWins() {
-    // MicronParser.py:129—"if name and name not in anchors"
+    // MicronParser.py:129: "if name and name not in anchors"
     let page = MicronParser.parsePage("`:dup\nA\n`:dup\nB")
     XCTAssertEqual(page.anchors["dup"], 1)
     // No second marker node for an already-bound name

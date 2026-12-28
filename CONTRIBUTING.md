@@ -13,8 +13,8 @@ browsing must match the reference.
 - Cite the reference. NomadNetSwift is a translation of the Python implementation, not
   a clean-room one. When a change ports Python behavior, its doc comment names the
   Python file and function it translates.
-- If a tool generated part of a change, say so in the pull request and add a `Co-Authored-By` trailer. The pull request's author
-  answers for all of it.
+- If a tool generated part of a change, say so in the pull request and add a
+  `Co-Authored-By` trailer. The pull request's author answers for all of it.
 
 ## Setup
 
@@ -36,20 +36,15 @@ RETICULUM_LOCAL_DEPS=1 swift test
 
 ## Where things live
 
-| Component | File |
-|-----------|------|
-| Micron markup engine | `Sources/NomadNet/MicronParser.swift` |
-| Node (server) | `Sources/NomadNet/NNNode.swift` |
-| Browser (client) | `Sources/NomadNet/NomadNetBrowser.swift` |
-| URL parsing | `Sources/NomadNet/NomadNetURL.swift` |
-| Page history | `Sources/NomadNet/PageHistory.swift` |
+The [architecture guide](Sources/NomadNet/NomadNet.docc/Architecture.md) has the source
+map and lists where to make common changes.
 
 ## Conventions
 
 - Standard Swift PascalCase for types, camelCase for members.
 - Every major component has a `[Component]Tests.swift`.
 - New behavior must align with the Python reference and ship with tests.
-- Tests are XCTest, not swift-testing.
+- New tests can use XCTest or Swift Testing. Match the file you add to.
 - Style: [Google Swift Style Guide](https://google.github.io/swift/).
 
 ## Style checks
@@ -71,4 +66,5 @@ git status --porcelain | awk '{print $NF}' | grep '\.swift$' \
 ## Submitting changes
 
 Branch from `main`, keep commits focused, ensure `swift test` is green, note any
-interop implications. Contributions are licensed under the [GNU General Public License, version 3](LICENSE).
+interop implications. Contributions are licensed under the
+[GNU General Public License, version 3](LICENSE).

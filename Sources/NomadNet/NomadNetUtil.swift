@@ -17,7 +17,7 @@ import Foundation
 /// Corresponds to `nomadnet/util.py`.
 public enum NomadNetUtil: Sendable {
 
-  // MARK:–strip_modifiers
+  // MARK: - strip_modifiers
 
   /// Characters that are known to render incorrectly in many fonts and should be
   /// replaced with a space.
@@ -63,11 +63,11 @@ public enum NomadNetUtil: Sendable {
     // Additional regular expression passes matching Python's post-processing
     let opts = String.CompareOptions.regularExpression
 
-    // Variation Selectors (U+FE00–U+FE0F)
+    // Variation Selectors (U+FE00 to U+FE0F)
     t = t.replacingOccurrences(of: "[\u{FE00}-\u{FE0F}]", with: "", options: opts)
-    // Variation Selectors Supplement (U+E0100–U+E01EF)
+    // Variation Selectors Supplement (U+E0100 to U+E01EF)
     t = t.replacingOccurrences(of: "[\u{E0100}-\u{E01EF}]", with: "", options: opts)
-    // Emoji modifier fitzpatrick (skin tones, U+1F3FB–U+1F3FF)
+    // Emoji modifier fitzpatrick (skin tones, U+1F3FB to U+1F3FF)
     t = t.replacingOccurrences(of: "[\u{1F3FB}-\u{1F3FF}]", with: "", options: opts)
     // ZWJ / ZWNJ (already stripped in the scalar pass above as Cf, but kept for clarity)
     t = t.replacingOccurrences(of: "[\u{200D}\u{200C}]", with: "", options: opts)
@@ -135,7 +135,7 @@ public enum NomadNetUtil: Sendable {
     }
   }
 
-  // MARK:–sanitize_name
+  // MARK: - sanitize_name
 
   /// Unicode blocks to strip from names.
   ///
@@ -229,7 +229,7 @@ public enum NomadNetUtil: Sendable {
     return result
   }
 
-  // MARK:–strip_micron
+  // MARK: - strip_micron
 
   /// Remove all Micron formatting markup from `text` (backtick-prefix tags).
   ///
@@ -252,7 +252,7 @@ public enum NomadNetUtil: Sendable {
     return t
   }
 
-  // MARK:–strip_escaped_micron
+  // MARK: - strip_escaped_micron
 
   /// Remove all escaped Micron markup from `text` (pilcrow ¦ prefix tags).
   ///
@@ -272,7 +272,7 @@ public enum NomadNetUtil: Sendable {
     return t
   }
 
-  // MARK:–unescape_micron
+  // MARK: - unescape_micron
 
   /// Converts escaped Micron tags back to active ones.
   ///
@@ -292,10 +292,10 @@ public enum NomadNetUtil: Sendable {
     return t
   }
 
-  // MARK:–strip_non_formatting_tags
+  // MARK: - strip_non_formatting_tags
 
-  /// Remove Micron navigation/layout tags (`<`, `>`, `` `{ ``, `` `r ``,
-  /// `` `c ``, `` `l ``) while preserving color/style formatting tags.
+  /// Remove Micron navigation/layout tags (sections, partials, and alignment) and keep
+  /// color and style tags.
   ///
   /// Corresponds to Python `strip_non_formatting_tags(text)`.
   public static func stripNonFormattingTags(_ text: String) -> String {

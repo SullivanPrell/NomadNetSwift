@@ -52,10 +52,10 @@ public struct NomadNetURL: Equatable, Sendable {
   /// The request path, always non-empty (defaults to `defaultPath`).
   public let path: String
 
-  /// URL variables parsed from the `` `name=value|… `` tail of a link target.
+  /// URL variables parsed from the `name=value|…` tail of a link target.
   ///
   /// Keyed by variable name without the `var_` prefix. When sent over RNS the
-  /// keys are prefixed with `var_` in the msgpack request map—mirroring
+  /// keys are prefixed with `var_` in the msgpack request map, mirroring
   /// Python's `request_data["var_<name>"]` (Browser.retrieve_url / handle_link).
   public let variables: [String: String]
 
@@ -72,9 +72,9 @@ public struct NomadNetURL: Equatable, Sendable {
   /// Parse a NomadNet URL string.
   ///
   /// Accepted forms:
-  /// - `<20hex>`—destination hash only; path defaults to `/page/index.mu`
-  /// - `<20hex>:`—empty path; defaults to `/page/index.mu`
-  /// - `<20hex>:<path>`—fully specified URL
+  /// - `<20hex>`: destination hash only; path defaults to `/page/index.mu`
+  /// - `<20hex>:`: empty path; defaults to `/page/index.mu`
+  /// - `<20hex>:<path>`: fully specified URL
   ///
   /// Returns `nil` for any malformed input (wrong hash length, non-hex
   /// characters, etc.).
@@ -121,7 +121,7 @@ public struct NomadNetURL: Equatable, Sendable {
     return NomadNetURL(destinationHash: hashData, path: path, variables: variables)
   }
 
-  /// Parse the `` `name=value|… `` tail of a link target into URL variables.
+  /// Parse the `name=value|…` tail of a link target into URL variables.
   ///
   /// Mirrors Python's `Browser.retrieve_url` (~line 892): the tail is split on
   /// `|`, and each segment containing exactly one `=` becomes a `name=value`
@@ -145,7 +145,7 @@ public struct NomadNetURL: Equatable, Sendable {
   ///
   /// When URL variables are present they are appended as a backtick-separated,
   /// `|`-joined `name=value` list (keys sorted for deterministic output), so
-  /// that `parse(url.toString())` round-trips—matching the link-target form
+  /// that `parse(url.toString())` round-trips, matching the link-target form
   /// produced by Python's `Browser.marked_link`.
   public func toString() -> String {
     let base = destinationHash.hexString + ":" + path

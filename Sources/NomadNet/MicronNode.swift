@@ -18,18 +18,19 @@
 /// A Micron color value.
 ///
 /// Colors are specified in one of three formats matching the Python parser:
-/// - `.default`—inherit / terminal default
-/// - `.rgb3(r,g,b)`—3-nibble hex (each component 0–F)
-/// - `.rgb6(...)`—6-digit hex (for example, "ff8800")
-/// - `.grey(percent)`—greyscale, "g" + 2-digit decimal percentage (0–99)
+/// - `.default`: inherit / terminal default
+/// - `.rgb3(r,g,b)`: 3-nibble hex (each component 0 to F)
+/// - `.rgb6(...)`: 6-digit hex (for example, "ff8800")
+/// - `.grey(percent)`: greyscale, "g" + 2-digit decimal percentage (0 to 99)
 public enum MicronColor: Equatable, Sendable {
   /// Terminal / inherited default color.
   case `default`
-  /// Three-nibble RGB hex color (one hex digit per channel, 0–F).
+  /// Three-nibble RGB hex color (one hex digit per channel, 0 to F).
   case rgb3(r: UInt8, g: UInt8, b: UInt8)
-  /// Six-digit full RGB hex color (two hex digits per channel, 00–FF).
+  /// Six-digit full RGB hex color (two hex digits per channel, 00 to FF).
   case rgb6(r: UInt8, g: UInt8, b: UInt8)
-  /// Greyscale expressed as an integer percentage (0–99), prefixed by "g" in Micron.
+  /// Greyscale expressed as an integer percentage (0 to 99), prefixed by "g" in
+  /// Micron.
   case grey(percent: UInt8)
 }
 
@@ -240,20 +241,19 @@ public enum MicronNode: Equatable, Sendable {
   /// - Parameter character: The fill character (default `─` U+2500).
   case horizontalRule(character: Character)
 
-  /// A table rendered from pipe-separated rows buffered between `` `t `` markers.
+  /// A table rendered from pipe-separated rows between two table markers.
   ///
-  /// After the Python implementation delegates actual table layout to
-  /// `MarkdownToMicron.format_table_raw`, each formatted row is re-parsed;
-  /// here the raw row strings are stored for downstream renderers.
+  /// The rows are raw markup, and the renderer lays them out. Python lays them out while
+  /// parsing, in `MarkdownToMicron.format_table_raw`.
   case table(rows: [[String]], alignment: MicronAlignment?, maxWidth: Int?)
 
   /// A transclusion / embedded sub-page.
   case partial(MicronPartial)
 
-  /// An anchor declaration (`` `:<name> ``)—zero-width position marker.
+  /// An anchor declaration, which marks a position and draws nothing.
   case anchor(name: String)
 
-  /// An inline image line (`` `(alt`props`url) ``), indented by section `depth`.
+  /// An image line, indented by section `depth`.
   case image(MicronImage, depth: Int)
 }
 

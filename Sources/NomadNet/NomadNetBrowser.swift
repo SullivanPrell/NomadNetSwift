@@ -15,9 +15,9 @@ import ReticulumSwift
 
 /// A pending or completed NomadNet page request.
 ///
-/// Carries the target URL, any form field values, and the wall-clock
-/// time at which the request was created—matching the Python browser's
-/// tracking of `destination_hash`, `path`, and `request_data`.
+/// Carries the target URL, any form field values, and the wall-clock time at
+/// which the request was created, matching the Python browser's tracking of
+/// `destination_hash`, `path`, and `request_data`.
 public struct PageRequest: Sendable {
 
   /// The URL being requested.
@@ -83,11 +83,9 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Parameters: parsed `MicronPage`, the URL that was loaded.
   public var onPageParsed: ((MicronPage, NomadNetURL) -> Void)?
 
-  /// Legacy nodes-only callback; prefer `onPageParsed`, which also carries
-  /// the page colors and anchors.
+  /// Called after `onPageParsed` with the parsed Micron nodes and the loaded URL.
   ///
-  /// Fired after `onPageParsed`.
-  /// Parameters: parsed Micron AST, the URL that was loaded.
+  /// Prefer `onPageParsed`, which also carries the page colors and anchors.
   public var onPageLoaded: (([MicronNode], NomadNetURL) -> Void)?
 
   /// Called when a request fails (link timeout, request failure, etc.).
@@ -95,10 +93,10 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Parameters: error description, the URL that failed.
   public var onError: ((String, NomadNetURL) -> Void)?
 
-  /// The most recently loaded page—the Swift equivalent of the Python
-  /// browser retaining `page_background_color` / `page_foreground_color`
-  /// (Browser.py:1824-1844) and `attr_maps.anchors` (Browser.py:325-326)
-  /// after a load. `nil` until a page has been handled.
+  /// The most recently loaded page: the Swift equivalent of the Python browser
+  /// retaining `page_background_color` / `page_foreground_color`
+  /// (Browser.py:1824-1844) and `attr_maps.anchors` (Browser.py:325-326) after
+  /// a load. `nil` until a page has been handled.
   public private(set) var currentPage: MicronPage?
 
   // MARK: - Initialiser
@@ -152,11 +150,11 @@ open class NomadNetBrowser: @unchecked Sendable {
 
   /// Perform the actual page request.
   ///
-  /// The base implementation does nothing—it is an override point for
-  /// production subclasses that wire in real `Link` + `Transport`.
-  /// Unit tests exercise all surrounding logic without overriding this.
+  /// The base implementation does nothing: it is an override point for
+  /// production subclasses that wire in real `Link` + `Transport`. Unit tests
+  /// exercise all surrounding logic without overriding this.
   ///
-  /// URL variables (the `` `a=1|b=2 `` link-target tail) travel on `url`;
+  /// URL variables (the `a=1|b=2` tail of a link target) travel on `url`;
   /// combine them with the form `fields` when building the request body.
   open func performRequest(_ url: NomadNetURL, fields: [String: String]) {
     // No-op in the base class. Production subclasses call:
@@ -197,8 +195,8 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// a NomadNet node.
   ///
   /// The Python browser sends a `dict` (its `request_data`) with keys prefixed:
-  /// - `field_<name>`—for widget/form field values
-  /// - `var_<name>`—for URL variable substitutions (the `` `a=1|b=2 `` tail)
+  /// - `field_<name>`: for widget/form field values
+  /// - `var_<name>`: for URL variable substitutions (the `a=1|b=2` tail)
   ///
   /// Keys are emitted in a deterministic order (fields then variables, each
   /// sorted by name). Pass two empty maps to get `nil` back (signals "no
@@ -207,7 +205,7 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// - Returns: msgpack-encoded `Data`, or `nil` if both maps are empty.
   @available(
     *, deprecated,
-    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this (bugs/008)"
+    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this"
   )
   public static func encode(fields: [String: String], variables: [String: String]) -> Data? {
     encodeValue(fields: fields, variables: variables).map { MsgPack.encode($0) }
@@ -221,7 +219,7 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// - Returns: msgpack-encoded `Data`, or `nil` if `fields` is empty.
   @available(
     *, deprecated,
-    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this (bugs/008)"
+    message: "Use encodeValue(fields:variables:); Link.request(data:) double-packs this"
   )
   public static func encodeFields(_ fields: [String: String]) -> Data? {
     encode(fields: fields, variables: [:])
@@ -230,23 +228,19 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Build the request data as an INLINE msgpack map (`field_*`/`var_*` → value),
   /// for submission via `Link.request(path:, nativeValue:)`.
   ///
-  /// This is the **correct** way to submit form fields / URL variables to a
-  /// NomadNet node. `Link.request` packs the request as
-  /// `msgpack([timestamp, pathHash, data])`, embedding `nativeValue` *inline*—so
-  /// a Python node (the reference `Node.py`) reads it as a `dict` and processes
-  /// the `field_*`/`var_*` keys.
+  /// This is the way to submit form fields and URL variables to a NomadNet node. `Link.request`
+  /// packs the request as `msgpack([timestamp, pathHash, data])` and embeds `nativeValue` inline,
+  /// so a Python node (`Node.py`) reads it as a `dict` and handles the `field_*`/`var_*` keys.
   ///
-  /// Do NOT use ``encode(fields:variables:)`` + `Link.request(path:, data:)` for
-  /// this: `encode` returns *already-msgpacked* `Data`, and the `data:` overload
-  /// re-wraps it as a msgpack `.bytes` value—double-packing it, so a Python node
-  /// sees `bytes` instead of a `dict` and silently drops every field. (See
-  /// swift_devel/bugs/008.) The deprecated `encode`/`encodeFields` `Data` APIs are
-  /// `MsgPack.encode` of this value, for a custom host that expects a pre-packed blob.
+  /// Don't send the result of ``encode(fields:variables:)`` through `Link.request(path:, data:)`.
+  /// `encode` returns `Data` that is already msgpack, and the `data:` overload wraps it again as a
+  /// msgpack `.bytes` value, so a Python node sees `bytes` and drops every field. `encode` and
+  /// `encodeFields` are for a custom host that expects a pre-packed blob.
   ///
-  /// Keys are emitted deterministically (fields then variables, each sorted).
+  /// Keys are emitted deterministically: fields, then variables, each sorted.
   ///
   /// - Returns: a `.map` `MsgPack.Value`, or `nil` if both maps are empty
-  ///   (signalling "no request body"—pass `.nil` / omit data for a plain GET).
+  ///   (signalling "no request body"; pass `.nil` / omit data for a plain GET).
   public static func encodeValue(
     fields: [String: String],
     variables: [String: String]
@@ -266,9 +260,9 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// Detect whether response bytes are page content (valid UTF-8 / Micron)
   /// rather than raw binary (file download, image, etc.).
   ///
-  /// The Python browser simply calls `.decode("utf-8")` on the response
-  /// and renders it; if decoding fails it falls through to file handling.
-  /// This port mirrors that: valid UTF-8 → page content; invalid → binary.
+  /// The Python browser calls `.decode("utf-8")` on the response and renders
+  /// it; if decoding fails it falls through to file handling. This port mirrors
+  /// that: valid UTF-8 → page content; invalid → binary.
   ///
   /// - Parameter data: Raw response bytes.
   /// - Returns: `true` if the data appears to be UTF-8 page content.
