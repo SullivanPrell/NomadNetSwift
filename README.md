@@ -48,7 +48,7 @@ differs from it, the port is wrong. Unit tests cover about 83% of lines.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/SullivanPrell/NomadNetSwift.git", from: "1.0.0")
+    .package(url: "https://github.com/SullivanPrell/NomadNetSwift.git", from: "3.0.0")
 ],
 targets: [
     .target(name: "MyApp", dependencies: [.product(name: "NomadNet", package: "NomadNetSwift")])

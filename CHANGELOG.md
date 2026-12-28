@@ -3,7 +3,7 @@
 All notable changes to NomadNetSwift are documented here. This project follows
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [3.0.0] - unused API wired up or removed
 
 Requires ReticulumSwift 2.0.0.
 
