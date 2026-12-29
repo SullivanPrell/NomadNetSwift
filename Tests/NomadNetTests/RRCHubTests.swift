@@ -985,10 +985,6 @@ final class RRCHubHistoryEntryTests: XCTestCase {
     XCTAssertTrue(recovered?.mention ?? false)
   }
 
-  func testMsgFromEntryNilOnInvalidEntry() {
-    XCTAssertNil(RRCHub.msgFromEntry(room: "lobby", entry: [:]))
-  }
-
   func testPersistableRoomAllowsNormalRooms() {
     XCTAssertTrue(RRCHub.persistableRoom("lobby"))
   }

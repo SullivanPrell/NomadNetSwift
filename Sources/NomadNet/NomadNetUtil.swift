@@ -38,7 +38,10 @@ public enum NomadNetUtil: Sendable {
     guard var t = text else { return nil }
 
     // Replace known bad-rendering chars with a space
-    for c in invalidRendering { t = t.replacingOccurrences(of: String(c), with: " ") }
+    for c in invalidRendering {
+      // Literal, as str.replace is: a search by character misses one that has a modifier.
+      t = t.replacingOccurrences(of: String(c), with: " ", options: .literal)
+    }
 
     // Category-based pass: strip combining marks (M*) and format chars (Cf),
     // keep everything else. Matches Python's process_characters() loop.
@@ -98,6 +101,12 @@ public enum NomadNetUtil: Sendable {
     default:
       return false
     }
+  }
+
+  /// Whether `text` is exactly `count` ASCII hexadecimal digits.
+  static func isHex(_ text: some StringProtocol, count: Int) -> Bool {
+    text.utf8.count == count
+      && text.utf8.allSatisfy { $0 < 0x80 && Character(Unicode.Scalar($0)).isHexDigit }
   }
 
   /// Removes leading and trailing whitespace as Python's `str.strip()` does, where
@@ -165,7 +174,7 @@ public enum NomadNetUtil: Sendable {
   ///
   /// Corresponds to Python `STRIP_PRIVATE_RE`.
   private static let stripPrivatePattern =
-    "[\u{E000}-\u{F8FF}\u{FE10}-\u{FE2F}]+"
+    "[\u{E000}-\u{FAFF}\u{FE10}-\u{FE2F}]+"
 
   /// Sanitize a display name by applying NFKC normalization, stripping symbols,
   /// emoji, control characters, and Zalgo-style combining marks, then collapsing

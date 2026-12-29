@@ -96,7 +96,7 @@ public struct NomadNetURL: Equatable, Sendable {
       variables = [:]
     }
 
-    let components = stripped.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+    let components = stripped.split(separator: ":", omittingEmptySubsequences: false)
 
     let hexPart: String
     let rawPath: String
@@ -113,7 +113,7 @@ public struct NomadNetURL: Equatable, Sendable {
     }
 
     // Validate hash: must be exactly hashHexLength hex chars
-    guard hexPart.count == hashHexLength else { return nil }
+    guard NomadNetUtil.isHex(hexPart, count: hashHexLength) else { return nil }
     guard let hashData = Data(hexString: hexPart) else { return nil }
     guard hashData.count == hashByteLength else { return nil }
 

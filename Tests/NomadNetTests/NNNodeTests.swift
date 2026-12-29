@@ -163,6 +163,12 @@ final class NNNodeDefaultContentTests: XCTestCase {
     XCTAssertTrue(NNNode.defaultIndexPage.contains("index.mu"))
   }
 
+  /// Both default pages end in a newline, as Python's do (`Node.py:393-403`).
+  func testDefaultPagesEndInANewline() {
+    XCTAssertTrue(NNNode.defaultIndexPage.hasSuffix("directory.\n"))
+    XCTAssertTrue(NNNode.defaultNotAllowedPage.hasSuffix("request.\n"))
+  }
+
   /// The default not-allowed body is non-empty.
   ///
   /// Python: DEFAULT_NOTALLOWED mentions permission denial

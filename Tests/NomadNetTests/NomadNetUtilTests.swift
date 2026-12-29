@@ -19,6 +19,16 @@ import XCTest
 
 final class StripModifiersTests: XCTestCase {
 
+  func testReplacesAPointingHandThatHasAModifier() {
+    // str.replace matches code points, so a skin tone or variation selector doesn't hide the
+    // hand (util.py:115-116).
+    for hand in ["\u{261D}", "\u{261D}\u{FE0F}", "\u{261D}\u{1F3FD}"] {
+      XCTAssertEqual(NomadNetUtil.stripModifiers("a\(hand)b"), "a b")
+    }
+    XCTAssertEqual(
+      NomadNetUtil.stripModifiers("a\u{1F575}\u{FE0F}\u{200D}\u{2642}\u{FE0F}"), "a \u{2642}")
+  }
+
   func testNilReturnsNil() {
     XCTAssertNil(NomadNetUtil.stripModifiers(nil))
   }
@@ -87,6 +97,11 @@ final class StripModifiersTests: XCTestCase {
 // MARK: - sanitizeName
 
 final class SanitizeNameTests: XCTestCase {
+
+  func testDropsCJKCompatibilityIdeographs() {
+    // STRIP_PRIVATE_RE covers U+F900 to U+FAFF (util.py:83). NFKC keeps U+FA0E and U+FA11.
+    XCTAssertEqual(NomadNetUtil.sanitizeName("a\u{FA0E}b\u{FA11}"), "ab")
+  }
 
   func testNilReturnsNil() {
     XCTAssertNil(NomadNetUtil.sanitizeName(nil))
