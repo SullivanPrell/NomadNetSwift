@@ -476,10 +476,11 @@ public final class RRCHub: @unchecked Sendable {
 
   // MARK: - Room management
 
-  /// Adds `room` to the local room set and returns its normalized name.
+  /// Adds `room` to the local room set and returns its normalized name, or an empty string for
+  /// an empty name.
   @discardableResult
   public func addRoom(_ room: String) -> String {
-    let r = (try? normalizeRoom(room)) ?? room.lowercased().trimmingCharacters(in: .whitespaces)
+    guard let r = try? normalizeRoom(room) else { return "" }
     lock.withLock {
       unsafeRooms.insert(r)
       if messages[r] == nil { messages[r] = [] }
@@ -509,7 +510,7 @@ public final class RRCHub: @unchecked Sendable {
   public func clearMessages(_ room: String) {
     guard let r = try? normalizeRoom(room) else { return }
     lock.withLock {
-      messages[r] = []
+      if messages[r] != nil { messages[r] = [] }
       unsafeUnreadRooms.remove(r)
       unsafeMentionRooms.remove(r)
     }
@@ -555,9 +556,14 @@ public final class RRCHub: @unchecked Sendable {
     }
   }
 
+  /// `room` as Python's `room.strip().lower()` gives it.
+  private static func roomName(_ room: String) -> String {
+    NomadNetUtil.trimPythonWhitespace(room).lowercased()
+  }
+
   /// Returns `room` lowercased and trimmed, rejecting empty or oversized names.
   public func normalizeRoom(_ room: String) throws -> String {
-    let r = room.trimmingCharacters(in: .whitespaces).lowercased()
+    let r = Self.roomName(room)
     guard !r.isEmpty else { throw RRCHubError.emptyRoom }
     return r
   }
@@ -574,7 +580,7 @@ public final class RRCHub: @unchecked Sendable {
   /// Returns the nickname this session sends, preferring the override.
   public func getEffectiveNick() -> String? {
     if let n = nickOverride, !n.isEmpty { return n }
-    return manager?.getNickname()
+    return manager?.getNickname().flatMap { $0.isEmpty ? nil : $0 }
   }
 
   /// Sets the nickname used instead of the app-wide one.
@@ -632,6 +638,11 @@ public final class RRCHub: @unchecked Sendable {
     Task { await connectWorker() }
   }
 
+  /// Seconds to wait for the hub's path, and then for its identity (`RRC.py:395-416`).
+  internal static func connectWait(mediumPathTimeout: TimeInterval) -> TimeInterval {
+    max(20, mediumPathTimeout)
+  }
+
   private func connectWorker() async {
     guard let mgr = manager, let identity = mgr.identity else {
       setStatus(.failed, text: "No identity")
@@ -645,9 +656,10 @@ public final class RRCHub: @unchecked Sendable {
     // Request the path if it's unknown. Resolution across a multi-hop mesh can take well over 5
     // seconds. This wait must also be at least as long as the identity-recall wait below, or a slow
     // connect fails with a misleading "Hub identity unknown".
+    let wait = Self.connectWait(mediumPathTimeout: transport.mediumPathTimeout())
     if !transport.hasPath(to: hubHash) {
       try? transport.requestPath(for: hubHash)
-      for _ in 0..<200 {
+      for _ in 0..<Int(wait * 10) {
         if transport.hasPath(to: hubHash) { break }
         try? await Task.sleep(nanoseconds: 100_000_000)
       }
@@ -655,7 +667,7 @@ public final class RRCHub: @unchecked Sendable {
 
     // Wait for identity recall
     var hubIdentity: Identity? = nil
-    for _ in 0..<100 {
+    for _ in 0..<Int(wait * 5) {
       hubIdentity = Identity.recall(destinationHash: hubHash)
       if hubIdentity != nil { break }
       try? await Task.sleep(nanoseconds: 200_000_000)
@@ -1055,13 +1067,15 @@ public final class RRCHub: @unchecked Sendable {
     manager?.onWelcome(hub: self)
     if autoList {
       lock.withLock { silentListPending += 1 }
-      try? sendCommand(text: "/list")
+      do { try sendCommand(text: "/list") } catch {
+        lock.withLock { silentListPending = max(0, silentListPending - 1) }
+      }
     }
   }
 
   private func handleJoined(env: [Int: CBOR.Value]) {
     guard case .text(let rawRoom) = env[RRC.Key.room] else { return }
-    let r = rawRoom.trimmingCharacters(in: .whitespaces).lowercased()
+    let r = Self.roomName(rawRoom)
     guard !r.isEmpty else { return }
 
     var memberHashes: [Data] = []
@@ -1101,11 +1115,15 @@ public final class RRCHub: @unchecked Sendable {
       if !silent { recordSystem(room: r, text: "You joined #\(r)") }
       if autoWho {
         _ = lock.withLock { silentWhoRooms.insert(r) }
-        try? sendCommand(text: "/who \(r)", room: r)
+        do { try sendCommand(text: "/who \(r)", room: r) } catch {
+          _ = lock.withLock { silentWhoRooms.remove(r) }
+        }
       }
       manager?.save()
     } else {
-      if let joiner = memberHashes.first, ownHash == nil || joiner != ownHash {
+      if memberHashes.count == 1, let joiner = memberHashes.first,
+        ownHash == nil || joiner != ownHash
+      {
         recordSystem(room: r, text: "\(displayNameFor(joiner)) joined")
       }
     }
@@ -1114,7 +1132,7 @@ public final class RRCHub: @unchecked Sendable {
 
   private func handleParted(env: [Int: CBOR.Value]) {
     guard case .text(let rawRoom) = env[RRC.Key.room] else { return }
-    let r = rawRoom.trimmingCharacters(in: .whitespaces).lowercased()
+    let r = Self.roomName(rawRoom)
     guard !r.isEmpty else { return }
 
     var memberHashes: [Data] = []
@@ -1158,7 +1176,9 @@ public final class RRCHub: @unchecked Sendable {
     if selfPart {
       manager?.save()
     } else {
-      if let parter = memberHashes.first, ownHash == nil || parter != ownHash {
+      if memberHashes.count == 1, let parter = memberHashes.first,
+        ownHash == nil || parter != ownHash
+      {
         recordSystem(room: r, text: "\(displayNameFor(parter)) left")
       }
     }
@@ -1166,7 +1186,6 @@ public final class RRCHub: @unchecked Sendable {
   }
 
   private func handleMsg(env: [Int: CBOR.Value], kind: String, msgType: Int) {
-    guard case .text(let body) = env[RRC.Key.body] else { return }
     let rawRoom: String? = {
       guard case .text(let r) = env[RRC.Key.room] else { return nil }
       return r
@@ -1194,14 +1213,15 @@ public final class RRCHub: @unchecked Sendable {
     if let s = src, let n = nick, !n.isEmpty {
       lock.withLock {
         nicks[s] = n
-        if let r = rawRoom?.trimmingCharacters(in: .whitespaces).lowercased(), !r.isEmpty {
+        if let r = rawRoom.map(Self.roomName), !r.isEmpty {
           members[r, default: []].insert(s)
           upgradePrefixMember(room: r, s)
         }
       }
     }
 
-    let room = rawRoom?.trimmingCharacters(in: .whitespaces).lowercased()
+    guard case .text(let body) = env[RRC.Key.body] else { return }
+    let room = rawRoom.map(Self.roomName)
     var msg = RRCMessage(
       kind: kind, room: room, src: src, nick: nick,
       text: body, ts: Int64(Date().timeIntervalSince1970 * 1000))
@@ -1242,11 +1262,11 @@ public final class RRCHub: @unchecked Sendable {
 
     // A /list continuation fragment: one "  name - topic" line per packet on low-MTU links.
     if lock.withLock({ ProcessInfo.processInfo.systemUptime < listFragmentUntil }),
-      let m = body.wholeMatch(of: #/  (?<name>\S+?)(?: - (?<topic>.*))?/#)
+      let m = body.wholeMatch(of: #/  (?<name>\S+?)(?: - (?<topic>.*))?\n?/#)
     {
       lock.withLock {
         let topic = m.topic.flatMap {
-          NomadNetUtil.stripModifiers($0.trimmingCharacters(in: .whitespaces))
+          NomadNetUtil.stripModifiers(String($0))
         }
         unsafeAvailableRooms.updateValue(
           topic?.isEmpty == false ? topic : nil, forKey: m.name.lowercased())
@@ -1312,7 +1332,7 @@ public final class RRCHub: @unchecked Sendable {
     var wasParsed = processNoticeText(body)
 
     // MOTD: a notice with no room, unless it is a /list or /who reply (RRC.py:1252-1262).
-    let room = rawRoom?.trimmingCharacters(in: .whitespaces).lowercased()
+    let room = rawRoom.map(Self.roomName)
     if room == nil, !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       let head = body.drop { $0.isWhitespace }.lowercased()
       if head.hasPrefix("registered public rooms:") || head.hasPrefix("members in ") {
@@ -1337,7 +1357,7 @@ public final class RRCHub: @unchecked Sendable {
       guard case .text(let r) = env[RRC.Key.room] else { return nil }
       return r
     }()
-    let r = rawRoom?.trimmingCharacters(in: .whitespaces).lowercased()
+    let r = rawRoom.map(Self.roomName)
 
     var rollbackJoin = false
     if let rm = r {
@@ -1377,7 +1397,7 @@ public final class RRCHub: @unchecked Sendable {
     }()
     let room: String? = {
       guard case .text(let r) = env[RRC.Key.room] else { return nil }
-      return r.lowercased()
+      return Self.roomName(r)
     }()
     lock.withLock {
       // Sweep expired expectations on insert too (not only in
@@ -1412,11 +1432,13 @@ public final class RRCHub: @unchecked Sendable {
     let matched: ResourceExpectation? = lock.withLock {
       // Drop expired expectations, then match on exact assembled size.
       for (k, v) in resourceExpectations where v.expires < now { resourceExpectations[k] = nil }
-      for (k, exp) in resourceExpectations where exp.size == payload.count {
-        resourceExpectations[k] = nil
-        return exp
-      }
-      return nil
+      // Python's dict yields the oldest first.
+      guard
+        let (k, exp) = resourceExpectations.filter({ $0.value.size == payload.count })
+          .min(by: { $0.value.expires < $1.value.expires })
+      else { return nil }
+      resourceExpectations[k] = nil
+      return exp
     }
 
     let kind = matched?.kind ?? RRC.ResKind.blob
@@ -1524,12 +1546,12 @@ public final class RRCHub: @unchecked Sendable {
 
   /// Rebuilds a message from a decoded history-log entry.
   public static func msgFromEntry(room: String, entry: [String: CBOR.Value]) -> RRCMessage? {
-    guard let kindVal = entry[RRC.HistKey.kind], case .text(let kind) = kindVal,
-      let textVal = entry[RRC.HistKey.text], case .text(let text) = textVal,
-      let tsVal = entry[RRC.HistKey.ts]
-    else { return nil }
-    let ts: Int64
-    if case .uint(let u) = tsVal { ts = Int64(bitPattern: u) } else { ts = 0 }
+    var kind = "msg"
+    if case .text(let k)? = entry[RRC.HistKey.kind] { kind = k }
+    var text = ""
+    if case .text(let t)? = entry[RRC.HistKey.text] { text = t }
+    var ts: Int64 = 0
+    if case .uint(let u)? = entry[RRC.HistKey.ts] { ts = Int64(bitPattern: u) }
     let src: Data? = {
       guard let v = entry[RRC.HistKey.src], case .bytes(let b) = v else { return nil }
       return b
@@ -1584,7 +1606,7 @@ public final class RRCHub: @unchecked Sendable {
   internal func deleteHistory(room: String) {
     guard RRCHub.persistableRoom(room), let mgr = manager else { return }
     let path = mgr.historyPath(hub: self, room: room)
-    try? FileManager.default.removeItem(at: path)
+    historyIOLock.withLock { try? FileManager.default.removeItem(at: path) }
   }
 
   internal func loadHistory() {
@@ -1623,56 +1645,51 @@ public final class RRCHub: @unchecked Sendable {
     guard text.hasPrefix(prefix) else { return nil }
     let rest = String(text.dropFirst(prefix.count))
     guard let sepRange = rest.range(of: ": ") else { return nil }
-    let room = String(rest[rest.startIndex..<sepRange.lowerBound]).trimmingCharacters(
-      in: .whitespaces
-    ).lowercased()
+    let room = roomName(String(rest[..<sepRange.lowerBound]))
     guard !room.isEmpty else { return nil }
-    let bodyStr = String(rest[sepRange.upperBound...]).trimmingCharacters(in: .whitespaces)
+    let bodyStr = NomadNetUtil.trimPythonWhitespace(String(rest[sepRange.upperBound...]))
     if bodyStr == "(none)" || bodyStr.isEmpty { return (room, []) }
 
+    // `_WHO_ENTRY_RE` (RRC.py:119-123) without its backtracking: an entry is 64 hex digits, or
+    // the shortest run of ", " parts that ends in " (<12 hex digits>)", so a nick can hold ", ".
     var entries: [(nick: String?, hex: String)] = []
-    // Split on ", " and parse each token as "nick (hex12)" or "fullhex64" (NomadNet 1.4.3).
-    let tokens = bodyStr.components(separatedBy: ", ")
-    let fullHex = try? NSRegularExpression(pattern: "^[0-9a-fA-F]{64}$")
-    let nickParen = try? NSRegularExpression(pattern: "^(.+?)\\s\\(([0-9a-fA-F]{12})\\)$")
-    for token in tokens {
-      let t = token.trimmingCharacters(in: .whitespaces)
-      if fullHex?.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil {
-        entries.append((nick: nil, hex: t.lowercased()))
-      } else if let m = nickParen?.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) {
-        let nickRange = m.range(at: 1)
-        let hexRange = m.range(at: 2)
-        if let nr = Range(nickRange, in: t), let hr = Range(hexRange, in: t) {
-          entries.append((nick: String(t[nr]), hex: String(t[hr]).lowercased()))
-        }
+    var pending: [String] = []
+    for token in bodyStr.components(separatedBy: ", ") {
+      if pending.isEmpty, NomadNetUtil.isHex(token, count: 64) {
+        entries.append((nick: nil, hex: token.lowercased()))
+        continue
       }
+      pending.append(token)
+      let hex = token.suffix(13).dropLast()
+      guard token.hasSuffix(")"), NomadNetUtil.isHex(hex, count: 12),
+        token.dropLast(13).last == "("
+      else { continue }
+      let nick = pending.joined(separator: ", ").dropLast(14)
+      guard nick.count > 1, nick.last?.isWhitespace == true else { continue }
+      entries.append((nick: NomadNetUtil.trimPythonWhitespace(String(nick)), hex: hex.lowercased()))
+      pending = []
+    }
+    for token in pending where NomadNetUtil.isHex(token, count: 64) {
+      entries.append((nick: nil, hex: token.lowercased()))
     }
     return (room, entries)
   }
 
   /// Parses a `/list` notice into room names and topics.
   public static func parseRoomListNotice(_ text: String) -> [String: String?]? {
-    let stripped = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    if stripped == "No public rooms registered" { return [:] }
-    let lines = text.components(separatedBy: "\n")
-    guard !lines.isEmpty,
-      lines[0].trimmingCharacters(in: .whitespaces).hasPrefix("Registered public rooms")
-    else { return nil }
+    if NomadNetUtil.trimPythonWhitespace(text) == "No public rooms registered" { return [:] }
+    let lines = text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false)
+      .map { NomadNetUtil.trimPythonWhitespace(String($0)) }
+    guard lines[0].hasPrefix("Registered public rooms") else { return nil }
     var rooms: [String: String?] = [:]
-    for line in lines.dropFirst() {
-      let s = line.trimmingCharacters(in: .whitespaces)
-      guard !s.isEmpty else { continue }
-      if s.contains(" - ") {
-        let parts = s.components(separatedBy: " - ")
-        let name = parts[0].trimmingCharacters(in: .whitespaces).lowercased()
-        let rawTopic =
-          parts.count > 1
-          ? parts[1...].joined(separator: " - ").trimmingCharacters(in: .whitespaces) : ""
-        // Use updateValue to store nil without removing the key
-        rooms.updateValue(rawTopic.isEmpty ? nil : rawTopic, forKey: name)
+    for line in lines.dropFirst() where !line.isEmpty {
+      // updateValue stores nil without removing the key.
+      if let separator = line.range(of: " - ") {
+        let topic = NomadNetUtil.trimPythonWhitespace(String(line[separator.upperBound...]))
+        rooms.updateValue(
+          topic.isEmpty ? nil : topic, forKey: roomName(String(line[..<separator.lowerBound])))
       } else {
-        // Use updateValue to store nil without removing the key
-        rooms.updateValue(nil, forKey: s.lowercased())
+        rooms.updateValue(nil, forKey: line.drop { $0 == "#" }.lowercased())
       }
     }
     return rooms

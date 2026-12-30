@@ -29,6 +29,9 @@ public final class PageHistory {
   /// Index 0 is the oldest entry.
   public private(set) var entries: [NomadNetURL]
 
+  /// The form fields each entry was requested with (`request_data`, `Browser.py:1647`).
+  private var entryFields: [[String: String]] = []
+
   /// Index of the currently displayed entry, or `-1` when empty.
   public private(set) var position: Int
 
@@ -48,6 +51,9 @@ public final class PageHistory {
     return entries[position]
   }
 
+  /// The form fields the current entry was requested with.
+  public var currentFields: [String: String] { position < 0 ? [:] : entryFields[position] }
+
   // MARK: - Navigation predicates
 
   /// Whether a `back()` call would move to a previous entry.
@@ -58,17 +64,19 @@ public final class PageHistory {
 
   // MARK: - Mutation
 
-  /// Push a new URL onto the history stack.
+  /// Push a new URL, and the form fields it's requested with, onto the history stack.
   ///
   /// If the current position is not at the end of the list, all entries
   /// after the current position are discarded (matching browser conventions
   /// and the Python `write_history` truncation behaviour).
-  public func push(_ url: NomadNetURL) {
+  public func push(_ url: NomadNetURL, fields: [String: String] = [:]) {
     // Truncate forward history
     if position < entries.count - 1 {
       entries = Array(entries[0...position])
+      entryFields = Array(entryFields[0...position])
     }
     entries.append(url)
+    entryFields.append(fields)
     position = entries.count - 1
   }
 

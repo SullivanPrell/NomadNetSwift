@@ -198,16 +198,28 @@ public struct MicronParser: Sendable {
     parsePage(markup, colorsFrom: markup)
   }
 
+  /// Parses a partial's `markup` in the page colors of `page` (`Browser.py:1274`).
+  public static func parsePage(_ markup: String, inheritingColorsFrom page: MicronPage)
+    -> MicronPage
+  {
+    parsePage(markup, foreground: page.foregroundColor, background: page.backgroundColor)
+  }
+
   /// Parses `markup`, taking the page colors from `source`.
   ///
   /// The browser reads `#!fg=` and `#!bg=` from the markup a node sent, and renders that
   /// markup after `strip_modifiers` (`Browser.py:1824-1846`), so the two can differ.
   static func parsePage(_ markup: String, colorsFrom source: String) -> MicronPage {
-    // The page colors seed default_state (MicronParser.py:121), so plain text inherits them
-    // and `f/`b reset to them.
-    let pageFg = pageColorDirective("#!fg=", in: source)
-    let pageBg = pageColorDirective("#!bg=", in: source)
+    parsePage(
+      markup, foreground: pageColorDirective("#!fg=", in: source),
+      background: pageColorDirective("#!bg=", in: source))
+  }
 
+  /// The page colors seed `default_state` (`MicronParser.py:121`), so plain text inherits them
+  /// and `` `f `` and `` `b `` reset to them.
+  private static func parsePage(
+    _ markup: String, foreground pageFg: MicronColor?, background pageBg: MicronColor?
+  ) -> MicronPage {
     var state = ParseState()
     if let fg = pageFg {
       state.fgColor = fg
@@ -368,7 +380,6 @@ public struct MicronParser: Sendable {
     }
 
     let work = Array(workLine)
-    guard let workFirst = work.first else { return [] }
 
     // ── Table toggle `` `t `` ────────────────────────────────────────────
     if work.starts(with: "`t".unicodeScalars) {
@@ -423,6 +434,8 @@ public struct MicronParser: Sendable {
       state.tableBuffer.append(String(codePoints: work))
       return []
     }
+
+    guard let workFirst = work.first else { return [] }
 
     // ── Partial `` `{ `` ────────────────────────────────────────────────
     if work.starts(with: "`{".unicodeScalars) {

@@ -3,6 +3,45 @@
 All notable changes to NomadNetSwift are documented here. This project follows
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+Checked against NomadNet 1.5.2.
+
+### Added
+
+- `MicronParser.parsePage(_:inheritingColorsFrom:)` parses a partial in the colors of the page it's
+  on (`Browser.py:1274`).
+- `PageHistory.push(_:fields:)` and `PageHistory.currentFields`.
+
+### Fixed
+
+- **Back, forward and reload dropped the form fields of a page.** `NomadNetBrowser` sends the fields
+  the page was requested with, as Python does (`Browser.py:1646-1674`).
+- **A nickname that contains a comma was cut short in a `/who` reply.** `Smith, John` was listed as
+  `John` (`RRC.py:119-148`).
+- **A join or part that names several members was announced as the first one's.** Only a packet with
+  one member is announced (`RRC.py:1092`, `RRC.py:1142`).
+- **An automatic `/list` or `/who` that couldn't be sent hid the next reply** (`RRC.py:1035-1037`,
+  `RRC.py:1086-1088`).
+- A `/list` line without a topic kept its leading `#`, a carriage return stayed on the name, and a
+  continuation line that ends in a newline became a notice (`RRC.py:157-179`).
+- A message without text didn't teach the sender's nickname (`RRC.py:1159-1165`).
+- An empty app nickname was sent to the hub. It's now left out (`RRC.py:493-494`).
+- Two resources of one size could be matched to each other's announcement. The oldest announcement
+  matches first (`RRC.py:1382-1386`).
+- Connecting to a hub waits longer for the path and identity on a slow network
+  (`RRC.py:395-416`).
+- `RRCHub.addRoom(_:)` no longer adds a room for an empty name, `clearMessages(_:)` no longer creates
+  a list for an unknown room, and a history record with a missing field loads with Python's default
+  (`RRC.py:294-325`, `RRC.py:721-733`).
+- Room names from a hub lose every kind of whitespace at both ends.
+- `NomadNetURL.parse(_:)` accepted a second `:` and a hash with plus signs (`Browser.py:1483-1504`).
+- `NomadNetUtil.stripModifiers(_:)` kept `☝` when a skin tone or variation selector follows it, and
+  `sanitizeName(_:)` kept U+F900 to U+FAFF (`util.py:36`, `util.py:79-90`).
+- A line that holds only `\` inside a Micron table is an empty row (`MicronParser.py:508`,
+  `MicronParser.py:540-543`).
+- `NNNode.defaultIndexPage` and `NNNode.defaultNotAllowedPage` end in a newline (`Node.py:393-403`).
+
 ## [3.0.0] - unused API wired up or removed
 
 Requires ReticulumSwift 2.0.0.

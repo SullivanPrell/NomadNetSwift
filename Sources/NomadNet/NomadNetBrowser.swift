@@ -90,26 +90,26 @@ open class NomadNetBrowser: @unchecked Sendable {
   /// I/O must be driven by the caller (or a subclass) via overriding
   /// `performRequest(_:fields:)`.
   public func navigate(to url: NomadNetURL, fields: [String: String] = [:]) {
-    history.push(url)
+    history.push(url, fields: fields)
     performRequest(url, fields: fields)
   }
 
   /// Navigate back one entry in the history.
   public func goBack() {
     guard let url = history.back() else { return }
-    performRequest(url, fields: [:])
+    performRequest(url, fields: history.currentFields)
   }
 
   /// Navigate forward one entry in the history.
   public func goForward() {
     guard let url = history.forward() else { return }
-    performRequest(url, fields: [:])
+    performRequest(url, fields: history.currentFields)
   }
 
   /// Reload the current page (removes from cache in the Python implementation).
   public func reload() {
     guard let url = history.current else { return }
-    performRequest(url, fields: [:])
+    performRequest(url, fields: history.currentFields)
   }
 
   // MARK: - Request dispatch (override point)

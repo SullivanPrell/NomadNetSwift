@@ -625,6 +625,15 @@ final class MicronParserTests: XCTestCase {
     XCTAssertEqual(maxW, 60)
   }
 
+  func testEscapeAloneInATableIsAnEmptyRow() {
+    // The table buffer takes the line after its escape is removed (MicronParser.py:508, :540).
+    guard case .table(let rows, _, _) = parse("`t\nrow1\n\\\n`t").first else {
+      XCTFail("Expected .table")
+      return
+    }
+    XCTAssertEqual(rows, [["row1"], [""]])
+  }
+
   func testUnclosedTableAtEOFIsDropped() {
     // markup_to_attrmaps renders a table only when the closing `t arrives
     // (MicronParser.py:131-159, :516-531).
