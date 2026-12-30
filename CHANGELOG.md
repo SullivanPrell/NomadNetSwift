@@ -3,7 +3,7 @@
 All notable changes to NomadNetSwift are documented here. This project follows
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [3.1.0] - page form fields, partial colors and chat parsing
 
 Checked against NomadNet 1.5.2.
 
